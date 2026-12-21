@@ -1,0 +1,24 @@
+{
+  "name": "BEYBLADE X 陀螺推薦配置系統",
+  "short_name": "Beyblade X 配裝",
+  "description": "依陀螺類別依序推薦固鎖與軸心，支援 3on3 上場陀螺陣容規劃與無重複零件檢查。",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#ffffff",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "./assets/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./assets/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

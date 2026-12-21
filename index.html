@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BEYBLADE X 陀螺推薦配置系統</title>
+  <meta name="description" content="戰鬥陀螺 X 零件推薦配置系統：依陀螺類別依序推薦固鎖與軸心、實物零件圖示、3on3 比賽出場陣容規劃。" />
+  <meta name="theme-color" content="#ffffff" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Beyblade X 配裝" />
+
+  <!-- 與頁首 LOGO 完全一致的瀏覽器圖示與手機主畫面圖示 -->
+  <link rel="icon" type="image/png" sizes="64x64" href="./assets/icons/favicon.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./assets/icons/apple-touch-icon.png" />
+  <link rel="manifest" href="./manifest.json" />
+
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+
+    <!-- Top Header -->
+    <header class="top-header">
+      <div class="brand-wrap">
+        <div class="brand-logo-box">
+          <img src="./assets/icons/logo.png" alt="BEYBLADE X 配置系統 LOGO" />
+        </div>
+        <div>
+          <div class="brand-title-row">
+            <h1 class="brand-title">BEYBLADE <span class="x-mark">X</span> 陀螺推薦配置</h1>
+            <span class="brand-pill">90 款實物零件庫</span>
+          </div>
+          <p class="brand-sub">收錄 36 戰刃 × 23 固鎖 × 31 軸心・依類別推薦配裝・官方 3on3 陣容規劃</p>
+        </div>
+      </div>
+
+      <nav class="nav-tabs" aria-label="主導覽">
+        <button id="tab-builder" class="tab-btn active" data-action="switch-tab" data-tab="builder">
+          🔧 階梯配裝推薦
+        </button>
+        <button id="tab-deck" class="tab-btn" data-action="switch-tab" data-tab="deck">
+          🏆 上場 3on3 陣容
+          <span class="deck-badge">3/3</span>
+        </button>
+        <button id="tab-meta" class="tab-btn" data-action="switch-tab" data-tab="meta">
+          📊 環境主流＆圖鑑
+        </button>
+      </nav>
+    </header>
+
+    <!-- ===================================================== -->
+    <!-- VIEW 1: STEP-BY-STEP RECOMMENDER                      -->
+    <!-- ===================================================== -->
+    <main id="view-builder" class="view-section">
+      <!-- Quick Step Jump Bar -->
+      <div class="step-bar">
+        <button class="step-pill" data-action="scroll-to" data-target="step-1">
+          <span class="step-num">1</span>
+          <div class="step-info">
+            <div class="step-label">類別與戰刃 Blade</div>
+            <div id="step1-summary" class="step-val">鳳凰飛翼</div>
+          </div>
+        </button>
+        <button class="step-pill" data-action="scroll-to" data-target="step-2">
+          <span class="step-num">2</span>
+          <div class="step-info">
+            <div class="step-label">推薦固鎖 Ratchet</div>
+            <div id="step2-summary" class="step-val">3-60</div>
+          </div>
+        </button>
+        <button class="step-pill" data-action="scroll-to" data-target="step-3">
+          <span class="step-num">3</span>
+          <div class="step-info">
+            <div class="step-label">推薦軸心 Bit</div>
+            <div id="step3-summary" class="step-val">R 突襲軸</div>
+          </div>
+        </button>
+      </div>
+
+      <div class="builder-layout">
+        <!-- Left Steps -->
+        <div class="left-stack">
+          <!-- STEP 1 -->
+          <section id="step-1" class="panel-card">
+            <div class="panel-head">
+              <div>
+                <h2 class="panel-title">
+                  <span class="step-tag">STEP 1</span>
+                  選擇陀螺類別 ➔ 挑選戰刃（Blade）
+                </h2>
+                <p class="panel-sub">先選擇攻擊／持久／防禦／平衡類型，系統會即時依序排列最適配的固鎖與軸心。</p>
+              </div>
+            </div>
+
+            <div id="category-buttons" class="category-grid"></div>
+            <div class="filter-toolbar">
+              <div class="search-input-wrap">
+                <span class="search-icon">🔍</span>
+                <input id="blade-search" class="search-input" type="search" placeholder="搜尋陀螺名／網路俗稱／型號（例：神杖、紅鳳凰、大刀、左旋青龍、UX-03）" />
+              </div>
+              <div class="line-pills">
+                <button class="line-pill active" data-action="filter-line" data-line="all">全部系列</button>
+                <button class="line-pill" data-action="filter-line" data-line="BX">BX 基礎</button>
+                <button class="line-pill" data-action="filter-line" data-line="UX">UX 獨特</button>
+              </div>
+            </div>
+            <div id="type-strategy-banner" class="strategy-banner"></div>
+            <div id="blade-grid" class="parts-grid"></div>
+          </section>
+
+          <!-- STEP 2 -->
+          <section id="step-2" class="panel-card">
+            <div class="panel-head">
+              <div>
+                <h2 class="panel-title">
+                  <span class="step-tag">STEP 2</span>
+                  依「<span id="rec-blade-name-r" style="color:var(--brand-dark);"></span>」依序推薦固鎖（Ratchet）
+                </h2>
+                <p class="panel-sub">按實戰契合度由高到低排序（前數字＝凸刃數，後數字＝高度 0.1mm）。</p>
+              </div>
+              <button class="btn-soft" data-action="apply-best">✨ 一鍵套用最佳推薦</button>
+            </div>
+            <div id="ratchet-grid" class="parts-grid"></div>
+          </section>
+
+          <!-- STEP 3 -->
+          <section id="step-3" class="panel-card">
+            <div class="panel-head">
+              <div>
+                <h2 class="panel-title">
+                  <span class="step-tag">STEP 3</span>
+                  依「<span id="rec-combo-name-b" style="color:var(--brand-dark);"></span>」依序推薦軸心（Bit）
+                </h2>
+                <p class="panel-sub">依目前戰刃＋固鎖自動排序推薦軸心，並標註防爆粗軸頸與 X 齒輪齒數。</p>
+              </div>
+            </div>
+            <div id="bit-grid" class="parts-grid"></div>
+          </section>
+        </div>
+
+        <!-- Right Live Config Overview -->
+        <aside class="preview-aside">
+          <div class="panel-card">
+            <div class="preview-header">
+              <div>
+                <div class="preview-label">目前配置結果</div>
+                <h3 id="preview-title" class="preview-title"></h3>
+                <div id="preview-code" class="preview-en"></div>
+              </div>
+              <span id="preview-tier-badge" class="badge"></span>
+            </div>
+
+            <div class="showcase-box">
+              <div class="showcase-grid">
+                <div class="showcase-hero">
+                  <div id="preview-blade-top" class="hero-img-stage"></div>
+                  <div class="hero-controls">
+                    <span id="preview-spin-badge" class="mini-pill"></span>
+                    <button id="toggle-spin-btn" class="mini-pill" data-action="toggle-spin">↻ 旋轉預覽</button>
+                  </div>
+                </div>
+                <div class="stack-list">
+                  <div class="stack-item">
+                    <div id="mini-blade-icon" class="stack-thumb"></div>
+                    <div class="stack-text">
+                      <div id="mini-blade-label" class="stack-name"></div>
+                      <div id="mini-blade-wt" class="stack-sub"></div>
+                    </div>
+                  </div>
+                  <div class="stack-item">
+                    <div id="mini-ratchet-icon" class="stack-thumb"></div>
+                    <div class="stack-text">
+                      <div id="mini-ratchet-label" class="stack-name"></div>
+                      <div id="mini-ratchet-wt" class="stack-sub"></div>
+                    </div>
+                  </div>
+                  <div class="stack-item">
+                    <div id="mini-bit-icon" class="stack-thumb"></div>
+                    <div class="stack-text">
+                      <div id="mini-bit-label" class="stack-name"></div>
+                      <div id="mini-bit-wt" class="stack-sub"></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="spec-trio">
+                <div class="spec-cell">
+                  <div class="spec-cell-label">預估總重</div>
+                  <div id="spec-weight" class="spec-cell-val"></div>
+                </div>
+                <div class="spec-cell">
+                  <div class="spec-cell-label">底盤高度</div>
+                  <div id="spec-height" class="spec-cell-val"></div>
+                </div>
+                <div class="spec-cell">
+                  <div class="spec-cell-label">防爆裂鎖定</div>
+                  <div id="spec-burst" class="spec-cell-val"></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="stats-box">
+              <div class="stats-head">
+                <span>六維戰力評析</span>
+                <span id="combo-synergy-score" class="synergy-val"></span>
+              </div>
+              <div id="radar-container" class="radar-wrap"></div>
+              <div id="stat-bars" class="stat-bars-grid"></div>
+            </div>
+
+            <div class="dossier-box">
+              <div class="dossier-head">
+                <span style="font-weight:900;color:#0f172a;">📘 戰刃詳細檔案</span>
+                <button class="btn-outline" style="padding:3px 9px;font-size:12px;" data-action="apply-stock">📦 套用原裝配置</button>
+              </div>
+              <div id="dossier-features" class="feature-chips"></div>
+              <div class="dossier-grid">
+                <div class="dossier-cell">
+                  <div class="dossier-lbl">官方原裝配置</div>
+                  <div id="dossier-stock" class="dossier-val"></div>
+                </div>
+                <div class="dossier-cell">
+                  <div class="dossier-lbl">推薦發射器</div>
+                  <div id="dossier-launcher" class="dossier-val"></div>
+                </div>
+                <div class="dossier-cell" style="grid-column:1 / -1;">
+                  <div class="dossier-lbl">收錄商品 / 入手來源</div>
+                  <div id="dossier-release" class="dossier-val"></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="tactical-box">
+              <div class="tactical-title">🎯 實戰發射與配裝解析</div>
+              <p id="combo-analysis-text" class="tactical-body"></p>
+              <div class="tactical-duo">
+                <div class="tactical-item">
+                  <div class="tactical-item-lbl">建議發射技巧</div>
+                  <div id="combo-launch-tip" class="tactical-item-val"></div>
+                </div>
+                <div class="tactical-item">
+                  <div class="tactical-item-lbl">優勢對局 / 注意</div>
+                  <div id="combo-matchup-tip" class="tactical-item-val"></div>
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">
+                <span style="font-size:12px;font-weight:800;color:#475569;">加入 3on3 上場陀螺陣容：</span>
+                <button class="btn-outline" style="padding:4px 10px;font-size:12px;" data-action="copy-combo">📋 複製配置</button>
+              </div>
+              <div class="deck-assign-grid">
+                <button class="btn-primary" data-action="assign-deck" data-idx="0">放入 1st 先鋒</button>
+                <button class="btn-soft" data-action="assign-deck" data-idx="1">放入 2nd 中堅</button>
+                <button class="btn-soft" data-action="assign-deck" data-idx="2">放入 3rd 大將</button>
+              </div>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </main>
+
+    <!-- ===================================================== -->
+    <!-- VIEW 2: 3on3 DECK BUILDER                             -->
+    <!-- ===================================================== -->
+    <section id="view-deck" class="view-section hidden">
+      <div class="panel-card">
+        <div class="panel-head">
+          <div>
+            <h2 class="panel-title">🏆 上場陀螺 3on3 錦標賽陣容推薦</h2>
+            <p class="panel-sub">依據官方 3on3 規則（三顆陀螺不得重複戰刃、固鎖與軸心）自動驗證，並自動儲存在本機瀏覽器。</p>
+          </div>
+          <button class="btn-primary" data-action="auto-deck">🎲 智慧推薦無衝突 3on3</button>
+        </div>
+        <div id="deck-presets" class="presets-grid"></div>
+      </div>
+
+      <div id="deck-validation-bar" class="validation-bar"></div>
+      <div id="deck-slots-grid" class="deck-slots-grid"></div>
+
+      <div class="panel-card">
+        <h3 style="margin:0 0 12px;font-size:15px;font-weight:900;">📋 出場順陣與環境對策總覽</h3>
+        <div id="deck-strategy-analysis" class="strategy-trio"></div>
+      </div>
+    </section>
+
+    <!-- ===================================================== -->
+    <!-- VIEW 3: META REFERENCE & PART GALLERY                 -->
+    <!-- ===================================================== -->
+    <section id="view-meta" class="view-section hidden">
+      <div class="panel-card">
+        <div class="panel-head">
+          <div>
+            <h2 class="panel-title">📊 環境主流 T0／T1 實戰配置參考庫</h2>
+            <p class="panel-sub">參考 Metabeys、BeybladeHub、Bey Companion、WBO 與 GoShoot 台灣賽事趨勢整理，點擊即可直接載入配置。</p>
+          </div>
+        </div>
+        <div id="meta-combos-grid" class="meta-grid"></div>
+      </div>
+
+      <div class="panel-card" style="margin-top:18px;">
+        <div class="panel-head">
+          <div>
+            <h3 style="margin:0;font-size:16px;font-weight:900;">📖 完整陀螺與零件圖鑑（共 90 件實物圖）</h3>
+            <p class="panel-sub">點選任意戰刃、固鎖或軸心，可直接切換至配裝頁進行推薦與搭配。</p>
+          </div>
+        </div>
+        <div class="catalog-tabs">
+          <button id="cat-tab-blades" class="line-pill active" data-action="switch-catalog" data-cat="blades">全部戰刃 (36)</button>
+          <button id="cat-tab-ratchets" class="line-pill" data-action="switch-catalog" data-cat="ratchets">全部固鎖 (23)</button>
+          <button id="cat-tab-bits" class="line-pill" data-action="switch-catalog" data-cat="bits">全部軸心 (31)</button>
+        </div>
+        <div id="full-catalog-grid" class="catalog-grid"></div>
+      </div>
+    </section>
+
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="./data.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
