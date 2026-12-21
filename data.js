@@ -988,7 +988,7 @@ window.BEY_DATA = {
       ]
     },
     {
-      id: 'cx-heavy', title: '🔥 CX 客製超重壓制陣', subtitle: '黑帝王＋CX天馬＋神杖', badge: 'CX 最新賽場主流',
+      id: 'cx-heavy', title: '🔥 CX 客製超重壓制陣', subtitle: 'CX天馬＋黑帝王＋地獄三頭犬（全CX重裝）', badge: 'CX 最新賽場主流',
       combos: [
         { blade: 'pegasus-blast', assist: 'A', ratchet: '3-60', bit: 'LR' },
         { blade: 'emperor-might', assist: 'H', ratchet: '7-60', bit: 'R' },

@@ -1,4 +1,4 @@
-/* BEYBLADE X 陀螺推薦配置系統 - 純白運動競技主題（三階段跳轉流程版） */
+/* BEYBLADE X 陀螺推薦配置系統 - 純白運動競技主題（優化與行動版精調） */
 :root {
   --bg: #ffffff;
   --surface: #f8fafc;
@@ -38,15 +38,16 @@ html, body {
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft JhengHei", "Noto Sans TC", sans-serif;
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
 }
 
 img { max-width: 100%; display: block; }
-button { font-family: inherit; cursor: pointer; }
+button { font-family: inherit; cursor: pointer; touch-action: manipulation; }
 
 .app-shell {
   max-width: 1260px;
   margin: 0 auto;
-  padding: 16px 16px 96px;
+  padding: 16px 16px 104px;
 }
 
 /* Header */
@@ -106,11 +107,6 @@ button { font-family: inherit; cursor: pointer; }
   background: var(--brand); border-color: var(--brand); color: #ffffff;
   box-shadow: 0 4px 12px rgba(2, 132, 199, 0.25);
 }
-.deck-badge {
-  font-size: 12px; font-weight: 800; padding: 1px 7px; border-radius: 999px;
-  background: rgba(15, 23, 42, 0.1);
-}
-.tab-btn.active .deck-badge { background: rgba(255, 255, 255, 0.25); color: #ffffff; }
 
 .hidden { display: none !important; }
 
@@ -179,7 +175,7 @@ button { font-family: inherit; cursor: pointer; }
 
 .panel-card.cx-panel {
   border-color: var(--cx-border);
-  background: linear-gradient(180deg, #faf5ff 0%, #ffffff 70px);
+  background: linear-gradient(180deg, #faf5ff 0%, #ffffff 74px);
 }
 
 .panel-head {
@@ -200,7 +196,16 @@ button { font-family: inherit; cursor: pointer; }
 
 .panel-sub { margin: 4px 0 0; font-size: 13px; color: var(--text-muted); }
 
-/* Selected Blade Context Banner (in Stage 2) */
+/* Stage 2 Quick Jump Sub-bar */
+.stage2-jump-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+/* Selected Blade Context Banner (Stage 2) */
 .selected-blade-banner {
   background: var(--surface);
   border: 1.5px solid var(--brand-border);
@@ -211,7 +216,7 @@ button { font-family: inherit; cursor: pointer; }
   align-items: center;
   justify-content: space-between;
   gap: 14px;
-  margin-bottom: 18px;
+  margin-bottom: 14px;
 }
 
 .selected-blade-left {
@@ -236,7 +241,7 @@ button { font-family: inherit; cursor: pointer; }
 }
 
 .cat-btn {
-  display: flex; align-items: center; justify-content: center; gap: 6px;
+  display: flex; align-items: center; justify-content: center; gap: 5px;
   padding: 10px 8px; border-radius: 12px; border: 1.5px solid var(--border);
   background: var(--surface); color: var(--text-muted); font-size: 13.5px; font-weight: 800;
   transition: all 0.15s ease;
@@ -274,6 +279,13 @@ button { font-family: inherit; cursor: pointer; }
 }
 .strategy-banner strong { color: var(--text); }
 
+/* Expand Toggle Footer inside Part Panels */
+.expand-row {
+  display: flex;
+  justify-content: center;
+  margin-top: 14px;
+}
+
 /* Part Cards Grid */
 .parts-grid {
   display: grid; grid-template-columns: repeat(auto-fill, minmax(245px, 1fr)); gap: 12px;
@@ -297,15 +309,15 @@ button { font-family: inherit; cursor: pointer; }
 .part-img-frame img { width: 100%; height: 100%; object-fit: contain; }
 .part-meta { min-width: 0; flex: 1; }
 .part-meta-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
-.part-code { font-size: 12px; font-weight: 700; color: var(--text-light); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
-.part-name { font-size: 15px; font-weight: 800; color: var(--text); margin-top: 2px; }
+.part-code { font-size: 12px; font-weight: 700; color: var(--text-light); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; white-space: nowrap; flex-shrink: 0; }
+.part-name { font-size: 15px; font-weight: 800; color: var(--text); margin-top: 2px; line-height: 1.3; word-break: break-word; }
 .part-specs { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
 .part-desc { margin: 0; font-size: 12px; color: var(--text-muted); line-height: 1.45; }
 
 .card-cta-hint {
   margin-top: auto; padding-top: 6px; border-top: 1px dashed var(--border);
   font-size: 12px; font-weight: 800; color: var(--brand-dark);
-  display: flex; align-items: center; justify-content: space-between;
+  display: flex; align-items: center; justify-content: space-between; gap: 6px;
 }
 
 /* Badges & Tags */
@@ -335,35 +347,46 @@ button { font-family: inherit; cursor: pointer; }
 .collar-thick { color: var(--accent-green); font-weight: 700; }
 .collar-slim { color: var(--accent-amber); font-weight: 700; }
 
-/* Sticky Bottom Confirm Bar in Stage 2 */
+/* Sticky Bottom Confirm Bar in Stage 2 (Safe-area aware for iOS/Android PWA) */
 .sticky-confirm-bar {
   position: fixed;
   left: 0; right: 0; bottom: 0;
+  width: 100%;
+  max-width: 100vw;
+  overflow: hidden;
   z-index: 40;
   background: rgba(255, 255, 255, 0.96);
-  backdrop-filter: blur(8px);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
   border-top: 1.5px solid var(--border-strong);
   box-shadow: 0 -6px 24px rgba(15, 23, 42, 0.1);
-  padding: 10px 16px;
+  padding: 10px 14px calc(10px + env(safe-area-inset-bottom, 0px));
 }
 
 .sticky-confirm-inner {
   max-width: 1228px;
+  width: 100%;
+  min-width: 0;
   margin: 0 auto;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 10px;
 }
 
 .confirm-thumbs {
-  display: flex; align-items: center; gap: 8px; min-width: 0;
+  display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1 1 240px; max-width: 100%; overflow: hidden;
 }
 
 .confirm-thumbs img {
-  width: 40px; height: 40px; object-fit: contain;
+  width: 36px; height: 36px; object-fit: contain;
   background: var(--surface); border: 1px solid var(--border); border-radius: 9px; padding: 3px;
+  flex-shrink: 0;
+}
+
+.confirm-actions {
+  display: flex; align-items: center; gap: 8px; flex-shrink: 0; max-width: 100%;
 }
 
 /* Stage 3: Final Combo Overview & Battle Order */
@@ -473,7 +496,7 @@ button { font-family: inherit; cursor: pointer; }
 
 .deck-assign-btns { display: flex; flex-wrap: wrap; gap: 8px; }
 
-.presets-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; margin-bottom: 16px; }
+.presets-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; margin-bottom: 4px; }
 .preset-card {
   background: #ffffff; border: 1.5px solid var(--border); border-radius: 14px; padding: 13px;
   text-align: left; display: flex; flex-direction: column; justify-content: space-between; gap: 10px;
@@ -506,7 +529,7 @@ button { font-family: inherit; cursor: pointer; }
   background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 10px 6px;
 }
 .deck-part-col { display: flex; flex-direction: column; align-items: center; text-align: center; min-width: 0; flex: 1; }
-.deck-part-col img { width: 56px; height: 56px; object-fit: contain; }
+.deck-part-col img { width: 54px; height: 54px; object-fit: contain; }
 .deck-part-col span {
   font-size: 11.5px; font-weight: 800; margin-top: 4px; color: var(--text);
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%;
@@ -531,15 +554,16 @@ button { font-family: inherit; cursor: pointer; }
 }
 .meta-parts-row img { width: 56px; height: 56px; object-fit: contain; }
 
-.catalog-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+.catalog-tabs { display: flex; flex-wrap: wrap; gap: 8px; }
 .catalog-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(225px, 1fr)); gap: 12px; }
 
 /* Toast */
 .toast {
-  position: fixed; bottom: 82px; right: 20px; z-index: 999;
-  background: #0f172a; color: #ffffff; padding: 11px 16px; border-radius: 12px;
+  position: fixed; bottom: calc(122px + env(safe-area-inset-bottom, 0px)); right: 16px; z-index: 999;
+  background: #0f172a; color: #ffffff; padding: 10px 15px; border-radius: 12px;
   font-size: 13px; font-weight: 700; box-shadow: var(--shadow-lg);
   opacity: 0; pointer-events: none; transform: translateY(8px); transition: all 0.2s ease;
+  max-width: calc(100vw - 32px);
 }
 .toast.show { opacity: 1; transform: translateY(0); }
 
@@ -548,10 +572,16 @@ button { font-family: inherit; cursor: pointer; }
 }
 
 @media (max-width: 640px) {
-  .app-shell { padding: 12px 12px 104px; }
+  .app-shell { padding: 12px 12px 136px; }
   .wizard-stepper { grid-template-columns: 1fr; gap: 6px; }
   .category-grid { grid-template-columns: repeat(2, 1fr); }
   .category-grid .cat-btn:last-child { grid-column: 1 / -1; }
   .showcase-grid, .dossier-grid, .tactical-duo { grid-template-columns: 1fr; }
   .showcase-hero { border-right: none; border-bottom: 1px solid var(--border); padding-right: 0; padding-bottom: 12px; }
+  .sticky-confirm-inner { flex-direction: column; align-items: stretch; gap: 8px; }
+  .confirm-thumbs { flex: none; width: 100%; }
+  .confirm-thumbs img { width: 30px; height: 30px; }
+  .confirm-actions { width: 100%; display: flex; gap: 8px; }
+  .confirm-actions .btn-outline { flex-shrink: 0; padding: 8px 10px; font-size: 12.5px; }
+  .confirm-actions .btn-primary { flex: 1; min-width: 0; padding: 8px 10px; font-size: 12.5px; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 }

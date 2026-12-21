@@ -1,7 +1,7 @@
-// BEYBLADE X 全系列陀螺推薦配置系統（三階段跳轉流程 + BX/UX/CX/X-Over 支援 + 3on3 戰鬥順序）
+// BEYBLADE X 全系列陀螺推薦配置系統（優化版：三階段跳轉 + 瀏覽器返回鍵同步 + 階段二精選折疊與篩選 + 強健容錯）
 
 (function () {
-  const { TYPES, LINES, ASSISTS, BLADES, RATCHETS, BITS, META_COMBOS, DECK_PRESETS } = window.BEY_DATA;
+  const { TYPES, ASSISTS, BLADES, RATCHETS, BITS, META_COMBOS, DECK_PRESETS } = window.BEY_DATA;
   const STORAGE_KEY = 'beyblade_x_deck_v3';
 
   const defaultDeck = [
@@ -10,16 +10,34 @@
     { blade: 'emperor-might', assist: 'H', ratchet: '7-60', bit: 'R' }
   ];
 
+  function getBlade(id) { return BLADES.find(b => b.id === id) || BLADES[0]; }
+  function getAssist(id) { return ASSISTS.find(a => a.id === id) || ASSISTS[0]; }
+  function getRatchet(id) { return RATCHETS.find(r => r.id === id) || RATCHETS[0]; }
+  function getBit(id) { return BITS.find(b => b.id === id) || BITS[0]; }
+  function isCX(blade) { return blade.line === 'CX'; }
+
+  function sanitizeDeckSlot(slot, fallback) {
+    const b = BLADES.find(x => x.id === slot?.blade) || getBlade(fallback.blade);
+    const r = RATCHETS.find(x => x.id === slot?.ratchet) || getRatchet(fallback.ratchet);
+    const bit = BITS.find(x => x.id === slot?.bit) || getBit(fallback.bit);
+    const res = { blade: b.id, ratchet: r.id, bit: bit.id };
+    if (isCX(b)) {
+      const a = ASSISTS.find(x => x.id === slot?.assist) || getAssist(b.stock?.assist || 'W');
+      res.assist = a.id;
+    }
+    return res;
+  }
+
   function loadSavedDeck() {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
-      if (!raw) return defaultDeck.map(c => ({ ...c }));
+      if (!raw) return defaultDeck.map((c, i) => sanitizeDeckSlot(c, defaultDeck[i]));
       const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed) && parsed.length === 3 && parsed.every(x => x.blade && x.ratchet && x.bit)) {
-        return parsed;
+      if (Array.isArray(parsed) && parsed.length === 3) {
+        return parsed.map((slot, i) => sanitizeDeckSlot(slot, defaultDeck[i]));
       }
     } catch (_) {}
-    return defaultDeck.map(c => ({ ...c }));
+    return defaultDeck.map((c, i) => sanitizeDeckSlot(c, defaultDeck[i]));
   }
 
   function saveDeck() {
@@ -28,7 +46,7 @@
 
   const state = {
     activeTab: 'wizard',
-    stage: 1, // 1 = 選類別與戰刃, 2 = 選固鎖與軸心(CX含輔助刃), 3 = 配置介紹與戰鬥順序
+    stage: 1,
     selectedType: 'all',
     selectedLine: 'all',
     searchQuery: '',
@@ -36,16 +54,18 @@
     selectedAssistId: 'W',
     selectedRatchetId: '3-60',
     selectedBitId: 'R',
+    // Stage 2 UI refinements
+    showAllAssists: false,
+    showAllRatchets: false,
+    showAllBits: false,
+    ratchetHeightFilter: 'all', // all | low | mid | high
+    bitTypeFilter: 'all',       // all | attack | stamina | defense | balance
     spinPreview: false,
+    // Meta / Catalog
     catalogTab: 'blades',
+    catalogQuery: '',
     deck: loadSavedDeck()
   };
-
-  function getBlade(id) { return BLADES.find(b => b.id === id) || BLADES[0]; }
-  function getAssist(id) { return ASSISTS.find(a => a.id === id) || ASSISTS[0]; }
-  function getRatchet(id) { return RATCHETS.find(r => r.id === id) || RATCHETS[0]; }
-  function getBit(id) { return BITS.find(b => b.id === id) || BITS[0]; }
-  function isCX(blade) { return blade.line === 'CX'; }
 
   function formatComboName(blade, assist, ratchet, bit) {
     return isCX(blade) && assist
@@ -60,8 +80,13 @@
     return '<span class="badge badge-b">BX 基礎</span>';
   }
 
+  function safeImg(src, alt, cls = '') {
+    const c = cls ? ` class="${cls}"` : '';
+    return `<img src="${src}" alt="${alt}"${c} loading="lazy" decoding="async" onerror="this.onerror=null;this.src='./assets/icons/logo.png';this.style.opacity='0.35';"/>`;
+  }
+
   // =========================================================================
-  // SCORING ENGINE (ASSIST / RATCHET / BIT)
+  // SCORING ENGINE
   // =========================================================================
 
   function scoreAssistForBlade(assist, blade) {
@@ -222,13 +247,20 @@
     const poly = dataPts.map(p => p.join(',')).join(' ');
     const dots = dataPts.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="3.5" fill="#0284c7"/>`).join('');
     const lbls = labels.map((l, i) => { const [x, y] = pt(i, 1.26); return `<text x="${x}" y="${y + 4}" text-anchor="middle" fill="#334155" font-size="12" font-weight="700">${l.text}</text>`; }).join('');
-
     return `<svg viewBox="0 0 260 212" width="248" height="202">${rings}${axes}<polygon points="${poly}" fill="rgba(2,132,199,0.22)" stroke="#0284c7" stroke-width="2.2"/>${dots}${lbls}</svg>`;
   }
 
   // =========================================================================
   // RENDERERS
   // =========================================================================
+
+  function updateDynamicCounts() {
+    const totalParts = BLADES.length + ASSISTS.length + RATCHETS.length + BITS.length;
+    const sub = document.getElementById('header-part-summary');
+    if (sub) sub.textContent = `${totalParts} 款實物零件圖・選戰刃自動跳轉固鎖與軸心・配置介紹與 3on3 戰鬥順序`;
+    const catTitle = document.getElementById('catalog-title');
+    if (catTitle) catTitle.textContent = `📖 全系列零件實物圖鑑（共 ${totalParts} 件）`;
+  }
 
   function renderStepper() {
     const blade = getBlade(state.selectedBladeId);
@@ -240,7 +272,7 @@
     document.getElementById('step2-summary').textContent = assist
       ? `輔助 ${assist.id} × ${ratchet.name} × ${bit.id}`
       : `${ratchet.name} × ${bit.name}`;
-    document.getElementById('step3-summary').textContent = `${formatComboName(blade, assist, ratchet, bit)}`;
+    document.getElementById('step3-summary').textContent = formatComboName(blade, assist, ratchet, bit);
 
     [1, 2, 3].forEach(num => {
       const el = document.getElementById(`stepper-${num}`);
@@ -248,8 +280,7 @@
       if (state.stage === num) el.classList.add('active');
       else if (state.stage > num) el.classList.add('done');
 
-      const sec = document.getElementById(`stage-${num}`);
-      sec.classList.toggle('hidden', state.stage !== num);
+      document.getElementById(`stage-${num}`).classList.toggle('hidden', state.stage !== num);
     });
   }
 
@@ -270,11 +301,32 @@
       `;
     }).join('');
 
-    document.querySelectorAll('[data-action="filter-line"]').forEach(btn => {
-      btn.classList.toggle('active', btn.dataset.line === state.selectedLine);
-    });
+    // Dynamic line pills with live counts for current type
+    const lineDefs = [
+      { id: 'all', label: '全部系列', cls: '' },
+      { id: 'BX', label: 'BX 基礎', cls: '' },
+      { id: 'UX', label: 'UX 獨特', cls: '' },
+      { id: 'CX', label: 'CX 客製', cls: 'cx-pill' },
+      { id: 'XOVER', label: 'X-Over 復刻', cls: '' }
+    ];
+    document.getElementById('line-filter-pills').innerHTML = lineDefs.map(ld => {
+      const cnt = BLADES.filter(b =>
+        (state.selectedType === 'all' || b.type === state.selectedType) &&
+        (ld.id === 'all' || b.line === ld.id)
+      ).length;
+      return `<button class="line-pill ${ld.cls} ${state.selectedLine === ld.id ? 'active' : ''}" data-action="filter-line" data-line="${ld.id}">${ld.label} (${cnt})</button>`;
+    }).join('');
 
-    document.getElementById('type-strategy-banner').innerHTML = typeInfo.strategy;
+    const lineStrategyNotes = {
+      CX: '<strong>CX 客製系列（Custom Line）：</strong>上蓋可拆換「鎖定晶片＋主戰刃＋輔助刃」，點選下方任一 CX 戰刃後，步驟二會自動展開 <strong>12 款 CX 輔助刃</strong>供自由混搭增重！',
+      XOVER: '<strong>X-Over 經典復刻系列：</strong>將無印爆旋、鋼鐵戰魂、爆裂世代歷代人氣神機以 X 世代規格重生！點選任一復刻戰刃即可配裝與編排經典夢幻隊。',
+      UX: '<strong>UX 獨特系列（Unique Line）：</strong>採用樹脂發射卡榫、將金屬大幅集中於外緣以強化遠心力與特殊機構（如自由旋轉外環、吸震鋼珠、橡膠接觸面）。',
+      BX: '<strong>BX 基礎系列（Basic Line）：</strong>戰鬥陀螺 X 經典標準金屬戰刃線，均衡紮實且包含多款環境常青主力（紅鳳凰、左旋青龍、紅暴龍等）。'
+    };
+    document.getElementById('type-strategy-banner').innerHTML =
+      state.selectedType === 'all' && lineStrategyNotes[state.selectedLine]
+        ? lineStrategyNotes[state.selectedLine]
+        : typeInfo.strategy;
 
     const q = state.searchQuery.trim().toLowerCase();
     const filteredBlades = BLADES.filter(b => {
@@ -289,15 +341,16 @@
 
     if (filteredBlades.length === 0) {
       document.getElementById('blade-grid').innerHTML = `
-        <div style="grid-column:1 / -1;padding:26px;text-align:center;color:#64748b;background:var(--surface);border-radius:14px;border:1px dashed var(--border-strong);">
-          找不到符合條件的陀螺戰刃，請嘗試切換「全部類型 / 全部系列」或清除搜尋關鍵字。
+        <div style="grid-column:1 / -1;padding:28px 16px;text-align:center;color:#64748b;background:var(--surface);border-radius:14px;border:1px dashed var(--border-strong);">
+          <div style="font-size:14px;font-weight:800;color:#334155;margin-bottom:8px;">找不到符合目前篩選條件的陀螺戰刃</div>
+          <button class="btn-soft" data-action="reset-stage1-filters">🔄 重設篩選並顯示全部 ${BLADES.length} 款戰刃</button>
         </div>
       `;
     } else {
       document.getElementById('blade-grid').innerHTML = filteredBlades.map(b => `
         <button class="part-card ${b.line === 'CX' ? 'cx-card' : ''} ${b.id === state.selectedBladeId ? 'selected' : ''}" data-action="pick-blade-next" data-id="${b.id}">
           <div class="part-card-top">
-            <div class="part-img-frame"><img src="${b.img}" alt="${b.name}" loading="lazy"/></div>
+            <div class="part-img-frame">${safeImg(b.img, b.name)}</div>
             <div class="part-meta">
               <div class="part-meta-top">
                 <span class="part-code">${b.code}</span>
@@ -318,11 +371,22 @@
           <p class="part-desc">${b.desc}</p>
           <div class="card-cta-hint">
             <span>原裝：${b.stock.assist ? b.stock.assist + ' ' : ''}${b.stock.ratchet} ${b.stock.bit}</span>
-            <span>點選配固鎖與軸心 ➔</span>
+            <span>配固鎖與軸心 ➔</span>
           </div>
         </button>
       `).join('');
     }
+  }
+
+  // Helper: slice top N while ensuring currently selected item is always included
+  function sliceWithSelected(list, selectedId, getIdFn, showAll, limit = 6) {
+    if (showAll || list.length <= limit) return { visible: list, hiddenCount: 0 };
+    const top = list.slice(0, limit);
+    if (!top.some(x => getIdFn(x) === selectedId)) {
+      const sel = list.find(x => getIdFn(x) === selectedId);
+      if (sel) top[limit - 1] = sel;
+    }
+    return { visible: top, hiddenCount: list.length - top.length };
   }
 
   function renderStage2() {
@@ -333,28 +397,33 @@
     const bladeType = TYPES[blade.type];
     const calc = computeComboStats(blade, assist, ratchet, bit);
 
-    // Top Active Blade Banner
-    document.getElementById('stage2-blade-thumb').innerHTML = `<img src="${blade.img}" alt="${blade.name}"/>`;
+    // Top Active Blade Banner (clean innerHTML, zero outerHTML mutation!)
+    document.getElementById('stage2-blade-thumb').innerHTML = safeImg(blade.img, blade.name);
     document.getElementById('stage2-blade-code').textContent = blade.code;
-    document.getElementById('stage2-blade-line-badge').outerHTML = lineBadgeHTML(blade.line).replace('<span ', '<span id="stage2-blade-line-badge" ');
+    document.getElementById('stage2-blade-line-host').innerHTML = lineBadgeHTML(blade.line);
     document.getElementById('stage2-blade-type-badge').textContent = `${bladeType.icon} ${bladeType.name}`;
     document.getElementById('stage2-blade-name').innerHTML = `${blade.name}${blade.aka ? ` <span class="aka-tag">${blade.aka}</span>` : ''}`;
     document.getElementById('stage2-blade-sub').textContent = `戰刃重量 ${blade.weight}g • ${blade.spin === 'L' ? '↺ 左迴旋' : '↻ 右迴旋'} • 原裝 ${blade.stock.assist ? blade.stock.assist + ' ' : ''}${blade.stock.ratchet} ${blade.stock.bit}`;
 
     // CX Assist Blades Section
     const cxSec = document.getElementById('cx-assist-section');
+    const jumpAssistBtn = document.getElementById('jump-assist-btn');
     if (isCX(blade)) {
       cxSec.classList.remove('hidden');
-      const scoredAssists = ASSISTS.map(a => scoreAssistForBlade(a, blade)).sort((x, y) => y.score - x.score);
-      document.getElementById('assist-grid').innerHTML = scoredAssists.map((item, idx) => {
+      jumpAssistBtn.classList.remove('hidden');
+      const allAssists = ASSISTS.map(a => scoreAssistForBlade(a, blade)).sort((x, y) => y.score - x.score);
+      const { visible: visA, hiddenCount: hidA } = sliceWithSelected(allAssists, state.selectedAssistId, x => x.assist.id, state.showAllAssists, 6);
+
+      document.getElementById('assist-grid').innerHTML = visA.map(item => {
+        const rank = allAssists.indexOf(item) + 1;
         const a = item.assist;
         return `
           <button class="part-card cx-card ${a.id === state.selectedAssistId ? 'selected' : ''}" data-action="select-assist" data-id="${a.id}">
             <div class="part-card-top">
-              <div class="part-img-frame"><img src="${a.img}" alt="${a.name}" loading="lazy"/></div>
+              <div class="part-img-frame">${safeImg(a.img, a.name)}</div>
               <div class="part-meta">
                 <div class="part-meta-top">
-                  <span class="part-code">#${idx + 1} 推薦</span>
+                  <span class="part-code">#${rank} 推薦</span>
                   <span class="badge ${item.badge.cls}">${item.badge.label}</span>
                 </div>
                 <div class="part-name">${a.name}</div>
@@ -365,22 +434,48 @@
           </button>
         `;
       }).join('');
+
+      document.getElementById('assist-expand-row').innerHTML = allAssists.length > 6
+        ? `<button class="btn-outline" data-action="toggle-expand" data-which="assists">${state.showAllAssists ? '▴ 收合為精選前 6 款輔助刃' : `▾ 展開其餘 ${hidA} 款 CX 輔助刃（共 ${allAssists.length} 款）`}</button>`
+        : '';
     } else {
       cxSec.classList.add('hidden');
+      jumpAssistBtn.classList.add('hidden');
     }
 
-    // Ratchets sorted by score
+    // Ratchet Height Filters
+    const rHeightOpts = [
+      { id: 'all', label: '全部高度' },
+      { id: 'low', label: '55~60 低重心' },
+      { id: 'mid', label: '65~70 中重心' },
+      { id: 'high', label: '80~85 高重心' }
+    ];
+    document.getElementById('ratchet-height-filters').innerHTML = rHeightOpts.map(opt =>
+      `<button class="line-pill ${state.ratchetHeightFilter === opt.id ? 'active' : ''}" data-action="filter-ratchet-height" data-val="${opt.id}">${opt.label}</button>`
+    ).join('');
+
     document.getElementById('rec-blade-name-r').textContent = `${bladeType.name}・${blade.name}${assist ? ` (${assist.id}輔助刃)` : ''}`;
-    const scoredRatchets = RATCHETS.map(r => scoreRatchetForBlade(r, blade)).sort((a, b) => b.score - a.score);
-    document.getElementById('ratchet-grid').innerHTML = scoredRatchets.map((item, idx) => {
+    const allScoredRatchets = RATCHETS.map(r => scoreRatchetForBlade(r, blade)).sort((a, b) => b.score - a.score);
+    const filteredRatchets = allScoredRatchets.filter(x => {
+      const h = x.ratchet.height;
+      if (state.ratchetHeightFilter === 'low') return h <= 60;
+      if (state.ratchetHeightFilter === 'mid') return h >= 65 && h <= 70;
+      if (state.ratchetHeightFilter === 'high') return h >= 80;
+      return true;
+    });
+    const forceShowR = state.showAllRatchets || state.ratchetHeightFilter !== 'all';
+    const { visible: visR, hiddenCount: hidR } = sliceWithSelected(filteredRatchets, state.selectedRatchetId, x => x.ratchet.id, forceShowR, 6);
+
+    document.getElementById('ratchet-grid').innerHTML = visR.map(item => {
+      const rank = allScoredRatchets.indexOf(item) + 1;
       const r = item.ratchet;
       return `
         <button class="part-card ${r.id === state.selectedRatchetId ? 'selected' : ''}" data-action="select-ratchet" data-id="${r.id}">
           <div class="part-card-top">
-            <div class="part-img-frame"><img src="${r.img}" alt="${r.name}" loading="lazy"/></div>
+            <div class="part-img-frame">${safeImg(r.img, r.name)}</div>
             <div class="part-meta">
               <div class="part-meta-top">
-                <span class="part-code">#${idx + 1} 推薦</span>
+                <span class="part-code">#${rank} 推薦</span>
                 <span class="badge ${item.badge.cls}">${item.badge.label}</span>
               </div>
               <div class="part-name">${r.name} <span style="font-size:12px;font-weight:600;color:#64748b;">${r.tag}</span></div>
@@ -392,18 +487,38 @@
       `;
     }).join('');
 
-    // Bits sorted by score
+    document.getElementById('ratchet-expand-row').innerHTML = (state.ratchetHeightFilter === 'all' && filteredRatchets.length > 6)
+      ? `<button class="btn-outline" data-action="toggle-expand" data-which="ratchets">${state.showAllRatchets ? '▴ 收合只看精選前 6 款固鎖' : `▾ 展開全部 ${filteredRatchets.length} 款固鎖（還有 ${hidR} 款）`}</button>`
+      : '';
+
+    // Bit Type Filters
+    const bTypeOpts = [
+      { id: 'all', label: '全部軸心' },
+      { id: 'attack', label: '⚔️ 攻擊軸' },
+      { id: 'stamina', label: '⏳ 持久軸' },
+      { id: 'defense', label: '🛡️ 防禦軸' },
+      { id: 'balance', label: '⚖️ 平衡軸' }
+    ];
+    document.getElementById('bit-type-filters').innerHTML = bTypeOpts.map(opt =>
+      `<button class="line-pill ${state.bitTypeFilter === opt.id ? 'active' : ''}" data-action="filter-bit-type" data-val="${opt.id}">${opt.label}</button>`
+    ).join('');
+
     document.getElementById('rec-combo-name-b').textContent = `${blade.name} ${assist ? assist.id + ' ' : ''}${ratchet.name}`;
-    const scoredBits = BITS.map(b => scoreBitForCombo(b, blade, ratchet)).sort((a, b) => b.score - a.score);
-    document.getElementById('bit-grid').innerHTML = scoredBits.map((item, idx) => {
+    const allScoredBits = BITS.map(b => scoreBitForCombo(b, blade, ratchet)).sort((a, b) => b.score - a.score);
+    const filteredBits = allScoredBits.filter(x => state.bitTypeFilter === 'all' || x.bit.type === state.bitTypeFilter);
+    const forceShowB = state.showAllBits || state.bitTypeFilter !== 'all';
+    const { visible: visB, hiddenCount: hidB } = sliceWithSelected(filteredBits, state.selectedBitId, x => x.bit.id, forceShowB, 6);
+
+    document.getElementById('bit-grid').innerHTML = visB.map(item => {
+      const rank = allScoredBits.indexOf(item) + 1;
       const b = item.bit;
       return `
         <button class="part-card ${b.id === state.selectedBitId ? 'selected' : ''}" data-action="select-bit" data-id="${b.id}">
           <div class="part-card-top">
-            <div class="part-img-frame"><img src="${b.img}" alt="${b.name}" loading="lazy"/></div>
+            <div class="part-img-frame">${safeImg(b.img, b.name)}</div>
             <div class="part-meta">
               <div class="part-meta-top">
-                <span class="part-code">#${idx + 1} 推薦</span>
+                <span class="part-code">#${rank} 推薦</span>
                 <span class="badge ${item.badge.cls}">${item.badge.label}</span>
               </div>
               <div class="part-name">${b.name}</div>
@@ -417,16 +532,20 @@
       `;
     }).join('');
 
+    document.getElementById('bit-expand-row').innerHTML = (state.bitTypeFilter === 'all' && filteredBits.length > 6)
+      ? `<button class="btn-outline" data-action="toggle-expand" data-which="bits">${state.showAllBits ? '▴ 收合只看精選前 6 款軸心' : `▾ 展開全部 ${filteredBits.length} 款軸心（還有 ${hidB} 款）`}</button>`
+      : '';
+
     // Sticky Bottom Bar
     const thumbs = [
-      `<img src="${blade.img}" alt="${blade.name}"/>`,
-      ...(assist ? [`<img src="${assist.img}" alt="${assist.name}" style="border-color:var(--cx-border);"/>`] : []),
-      `<img src="${ratchet.img}" alt="${ratchet.name}"/>`,
-      `<img src="${bit.img}" alt="${bit.name}"/>`
+      safeImg(blade.img, blade.name),
+      ...(assist ? [`<img src="${assist.img}" alt="${assist.name}" style="border-color:var(--cx-border);" loading="lazy"/>`] : []),
+      safeImg(ratchet.img, ratchet.name),
+      safeImg(bit.img, bit.name)
     ].join('');
     document.getElementById('confirm-thumbs-imgs').innerHTML = thumbs;
     document.getElementById('confirm-combo-name').textContent = formatComboName(blade, assist, ratchet, bit);
-    document.getElementById('confirm-combo-meta').textContent = `預估總重 ${calc.weight}g • 高度 ${calc.totalHeightMm}mm • 契合度 ${calc.synergy}/100 (${calc.tier})`;
+    document.getElementById('confirm-combo-meta').textContent = `總重 ${calc.weight}g • 高度 ${calc.totalHeightMm}mm • 契合度 ${calc.synergy}/100 (${calc.tier})`;
   }
 
   function renderStage3() {
@@ -445,11 +564,10 @@
     document.getElementById('assign-current-label').textContent = fullTitle;
 
     const spinCls = state.spinPreview ? (blade.spin === 'L' ? 'spin-ccw' : 'spin-cw') : '';
-    document.getElementById('preview-blade-top').innerHTML = `<img src="${blade.img}" alt="${blade.name}" class="${spinCls}"/>`;
+    document.getElementById('preview-blade-top').innerHTML = safeImg(blade.img, blade.name, spinCls);
     document.getElementById('preview-spin-badge').innerHTML = blade.spin === 'L' ? '<span class="spin-left">↺ 左迴旋</span>' : '↻ 右迴旋';
     document.getElementById('toggle-spin-btn').textContent = state.spinPreview ? '⏸ 停止旋轉' : '↻ 旋轉預覽';
 
-    // Part Stack (3 layers for BX/UX/X-Over, 4 layers for CX!)
     const stackRows = [
       { img: blade.img, title: `戰刃｜${blade.name}`, sub: `${blade.weight}g・${blade.code} (${blade.line})`, cx: false },
       ...(assist ? [{ img: assist.img, title: `輔助刃｜${assist.name}`, sub: `${assist.weight}g・CX 專屬外圈 (${assist.tag})`, cx: true }] : []),
@@ -458,7 +576,7 @@
     ];
     document.getElementById('preview-part-stack').innerHTML = stackRows.map(row => `
       <div class="stack-item ${row.cx ? 'cx-assist-row' : ''}">
-        <div class="stack-thumb"><img src="${row.img}" alt="${row.title}"/></div>
+        <div class="stack-thumb">${safeImg(row.img, row.title)}</div>
         <div class="stack-text">
           <div class="stack-name">${row.title}</div>
           <div class="stack-sub">${row.sub}</div>
@@ -490,7 +608,6 @@
       </div>
     `).join('');
 
-    // Dossier
     document.getElementById('dossier-features').innerHTML = [
       ...(blade.aka ? [`網路俗稱：${blade.aka}`] : []),
       ...blade.features
@@ -506,7 +623,6 @@
     document.getElementById('combo-launch-tip').textContent = blade.launchTip;
     document.getElementById('combo-matchup-tip').textContent = blade.matchupTip;
 
-    // Render 3on3 Battle Order Section right underneath!
     renderDeckSection();
   }
 
@@ -519,29 +635,28 @@
           <div style="font-size:12px;color:#64748b;margin-top:2px;">${p.subtitle}</div>
         </div>
         <div class="preset-thumbs">
-          ${p.combos.map(c => `<img src="${getBlade(c.blade).img}" alt="${getBlade(c.blade).name}"/>`).join('')}
+          ${p.combos.map(c => safeImg(getBlade(c.blade).img, getBlade(c.blade).name)).join('')}
           <span style="margin-left:auto;font-size:12px;font-weight:800;color:#0284c7;">套用 ➔</span>
         </div>
       </button>
     `).join('');
 
-    // 3on3 Rule Validation (including CX Assist Blades!)
     const bIds = state.deck.map(d => d.blade);
     const aIds = state.deck.map(d => isCX(getBlade(d.blade)) ? (d.assist || 'W') : null).filter(Boolean);
     const rIds = state.deck.map(d => d.ratchet);
     const bitIds = state.deck.map(d => d.bit);
 
-    const dupB = bIds.filter((v, i) => bIds.indexOf(v) !== i);
-    const dupA = aIds.filter((v, i) => aIds.indexOf(v) !== i);
-    const dupR = rIds.filter((v, i) => rIds.indexOf(v) !== i);
-    const dupBit = bitIds.filter((v, i) => bitIds.indexOf(v) !== i);
+    const dupB = [...new Set(bIds.filter((v, i) => bIds.indexOf(v) !== i))];
+    const dupA = [...new Set(aIds.filter((v, i) => aIds.indexOf(v) !== i))];
+    const dupR = [...new Set(rIds.filter((v, i) => rIds.indexOf(v) !== i))];
+    const dupBit = [...new Set(bitIds.filter((v, i) => bitIds.indexOf(v) !== i))];
     const hasConflict = dupB.length > 0 || dupA.length > 0 || dupR.length > 0 || dupBit.length > 0;
 
     const valBar = document.getElementById('deck-validation-bar');
     if (!hasConflict) {
       const avgSyn = Math.round(state.deck.reduce((acc, d) => {
         const bl = getBlade(d.blade);
-        const as = isCX(bl) ? getAssist(d.assist || (bl.stock && bl.stock.assist) || 'W') : null;
+        const as = isCX(bl) ? getAssist(d.assist || bl.stock?.assist || 'W') : null;
         return acc + computeComboStats(bl, as, getRatchet(d.ratchet), getBit(d.bit)).synergy;
       }, 0) / 3);
       valBar.className = 'validation-bar validation-ok';
@@ -578,7 +693,7 @@
     const roles = ['🥇 1st 先鋒（開場搶分／試探）', '🥈 2nd 中堅（穩局／壓制）', '🥉 3rd 大將（收官／王牌反殺）'];
     document.getElementById('deck-slots-grid').innerHTML = state.deck.map((slot, idx) => {
       const blade = getBlade(slot.blade);
-      const assist = isCX(blade) ? getAssist(slot.assist || (blade.stock && blade.stock.assist) || 'W') : null;
+      const assist = isCX(blade) ? getAssist(slot.assist || blade.stock?.assist || 'W') : null;
       const ratchet = getRatchet(slot.ratchet);
       const bit = getBit(slot.bit);
       const calc = computeComboStats(blade, assist, ratchet, bit);
@@ -592,10 +707,10 @@
             </div>
 
             <div class="deck-visual-strip">
-              <div class="deck-part-col"><img src="${blade.img}" alt="${blade.name}"/><span>${blade.name}</span></div>
-              ${assist ? `<div class="deck-part-col"><img src="${assist.img}" alt="${assist.name}"/><span style="color:var(--cx);">輔助 ${assist.id}</span></div>` : ''}
-              <div class="deck-part-col"><img src="${ratchet.img}" alt="${ratchet.name}"/><span>${ratchet.name}</span></div>
-              <div class="deck-part-col"><img src="${bit.img}" alt="${bit.name}"/><span>${bit.id}</span></div>
+              <div class="deck-part-col">${safeImg(blade.img, blade.name)}<span>${blade.name}</span></div>
+              ${assist ? `<div class="deck-part-col">${safeImg(assist.img, assist.name)}<span style="color:var(--cx);">輔助 ${assist.id}</span></div>` : ''}
+              <div class="deck-part-col">${safeImg(ratchet.img, ratchet.name)}<span>${ratchet.name}</span></div>
+              <div class="deck-part-col">${safeImg(bit.img, bit.name)}<span>${bit.id}</span></div>
             </div>
 
             <div style="display:flex;align-items:center;justify-content:space-between;margin-top:10px;font-size:12px;">
@@ -658,7 +773,7 @@
   function renderMetaView() {
     document.getElementById('meta-combos-grid').innerHTML = META_COMBOS.map(m => {
       const blade = getBlade(m.blade);
-      const assist = isCX(blade) ? getAssist(m.assist || (blade.stock && blade.stock.assist) || 'W') : null;
+      const assist = isCX(blade) ? getAssist(m.assist || blade.stock?.assist || 'W') : null;
       const ratchet = getRatchet(m.ratchet);
       const bit = getBit(m.bit);
       const calc = computeComboStats(blade, assist, ratchet, bit);
@@ -673,10 +788,10 @@
               <span style="font-size:12px;color:#64748b;">${m.source}</span>
             </div>
             <div class="meta-parts-row">
-              <img src="${blade.img}" alt="${blade.name}"/>
-              ${assist ? `<img src="${assist.img}" alt="${assist.name}"/>` : ''}
-              <img src="${ratchet.img}" alt="${ratchet.name}"/>
-              <img src="${bit.img}" alt="${bit.name}"/>
+              ${safeImg(blade.img, blade.name)}
+              ${assist ? safeImg(assist.img, assist.name) : ''}
+              ${safeImg(ratchet.img, ratchet.name)}
+              ${safeImg(bit.img, bit.name)}
             </div>
             <div style="font-size:15px;font-weight:900;margin-top:10px;color:#0f172a;">${formatComboName(blade, assist, ratchet, bit)}</div>
             <div style="font-size:12px;font-weight:700;color:var(--brand-dark);margin-top:2px;">${m.role}・總重 ${calc.weight}g</div>
@@ -693,17 +808,26 @@
   }
 
   function renderFullCatalog() {
-    ['blades', 'assists', 'ratchets', 'bits'].forEach(c => {
-      const btn = document.getElementById(`cat-tab-${c}`);
-      if (btn) btn.classList.toggle('active', state.catalogTab === c);
-    });
+    const tabDefs = [
+      { id: 'blades', label: `全部戰刃 (${BLADES.length})`, cls: '' },
+      { id: 'assists', label: `CX 輔助刃 (${ASSISTS.length})`, cls: 'cx-pill' },
+      { id: 'ratchets', label: `全部固鎖 (${RATCHETS.length})`, cls: '' },
+      { id: 'bits', label: `全部軸心 (${BITS.length})`, cls: '' }
+    ];
+    document.getElementById('catalog-tabs-bar').innerHTML = tabDefs.map(t =>
+      `<button class="line-pill ${t.cls} ${state.catalogTab === t.id ? 'active' : ''}" data-action="switch-catalog" data-cat="${t.id}">${t.label}</button>`
+    ).join('');
 
+    const q = state.catalogQuery.trim().toLowerCase();
     const grid = document.getElementById('full-catalog-grid');
+    let html = '';
+
     if (state.catalogTab === 'blades') {
-      grid.innerHTML = BLADES.map(b => `
+      const list = BLADES.filter(b => !q || `${b.name} ${b.aka || ''} ${b.en} ${b.code} ${b.line}`.toLowerCase().includes(q));
+      html = list.map(b => `
         <button class="part-card ${b.line === 'CX' ? 'cx-card' : ''}" data-action="catalog-pick-blade" data-id="${b.id}">
           <div class="part-card-top">
-            <div class="part-img-frame"><img src="${b.img}" alt="${b.name}" loading="lazy"/></div>
+            <div class="part-img-frame">${safeImg(b.img, b.name)}</div>
             <div class="part-meta">
               <div class="part-meta-top">
                 <span class="part-code">${b.code}</span>
@@ -717,10 +841,11 @@
         </button>
       `).join('');
     } else if (state.catalogTab === 'assists') {
-      grid.innerHTML = ASSISTS.map(a => `
+      const list = ASSISTS.filter(a => !q || `${a.id} ${a.name} ${a.en} ${a.tag}`.toLowerCase().includes(q));
+      html = list.map(a => `
         <button class="part-card cx-card" data-action="catalog-pick-assist" data-id="${a.id}">
           <div class="part-card-top">
-            <div class="part-img-frame"><img src="${a.img}" alt="${a.name}" loading="lazy"/></div>
+            <div class="part-img-frame">${safeImg(a.img, a.name)}</div>
             <div class="part-meta">
               <div class="part-meta-top">
                 <span class="badge badge-cx">CX 輔助刃</span>
@@ -734,10 +859,11 @@
         </button>
       `).join('');
     } else if (state.catalogTab === 'ratchets') {
-      grid.innerHTML = RATCHETS.map(r => `
+      const list = RATCHETS.filter(r => !q || `${r.name} ${r.tag} ${r.desc}`.toLowerCase().includes(q));
+      html = list.map(r => `
         <button class="part-card" data-action="catalog-pick-ratchet" data-id="${r.id}">
           <div class="part-card-top">
-            <div class="part-img-frame"><img src="${r.img}" alt="${r.name}" loading="lazy"/></div>
+            <div class="part-img-frame">${safeImg(r.img, r.name)}</div>
             <div class="part-meta">
               <div class="part-meta-top">
                 <span class="part-code">${r.blades}凸刃</span>
@@ -751,10 +877,11 @@
         </button>
       `).join('');
     } else {
-      grid.innerHTML = BITS.map(b => `
+      const list = BITS.filter(b => !q || `${b.id} ${b.name} ${b.en} ${b.tag}`.toLowerCase().includes(q));
+      html = list.map(b => `
         <button class="part-card" data-action="catalog-pick-bit" data-id="${b.id}">
           <div class="part-card-top">
-            <div class="part-img-frame"><img src="${b.img}" alt="${b.name}" loading="lazy"/></div>
+            <div class="part-img-frame">${safeImg(b.img, b.name)}</div>
             <div class="part-meta">
               <div class="part-meta-top">
                 <span class="part-code">${b.teeth}齒</span>
@@ -768,9 +895,12 @@
         </button>
       `).join('');
     }
+
+    grid.innerHTML = html || `<div style="grid-column:1 / -1;padding:24px;text-align:center;color:#64748b;background:var(--surface);border-radius:12px;">找不到符合的圖鑑零件。</div>`;
   }
 
   function renderAll() {
+    updateDynamicCounts();
     document.getElementById('view-wizard').classList.toggle('hidden', state.activeTab !== 'wizard');
     document.getElementById('view-meta').classList.toggle('hidden', state.activeTab !== 'meta');
     document.getElementById('tab-wizard').classList.toggle('active', state.activeTab === 'wizard');
@@ -787,15 +917,38 @@
   }
 
   // =========================================================================
-  // NAVIGATION & ACTIONS
+  // NAVIGATION & BROWSER BACK-BUTTON SYNC
   // =========================================================================
 
-  function goToStage(num, shouldScroll = true) {
+  function pushHash(hash) {
+    try {
+      if (window.location.hash !== hash) {
+        window.history.pushState(null, '', hash);
+      }
+    } catch (_) {}
+  }
+
+  function goToStage(num, shouldScroll = true, recordHistory = true) {
     state.activeTab = 'wizard';
     state.stage = num;
+    if (recordHistory) pushHash(`#stage-${num}`);
     renderAll();
     if (shouldScroll) window.scrollTo({ top: 0, behavior: 'smooth' });
   }
+
+  window.addEventListener('hashchange', () => {
+    const h = window.location.hash;
+    if (h === '#meta') {
+      state.activeTab = 'meta';
+      renderAll();
+    } else if (h === '#stage-2') {
+      goToStage(2, true, false);
+    } else if (h === '#stage-3') {
+      goToStage(3, true, false);
+    } else {
+      goToStage(1, true, false);
+    }
+  });
 
   function applyBestForBlade(bladeId) {
     const blade = getBlade(bladeId);
@@ -808,6 +961,12 @@
     state.selectedRatchetId = bestR.id;
     const bestB = BITS.map(b => scoreBitForCombo(b, blade, bestR)).sort((a, b) => b.score - a.score)[0].bit;
     state.selectedBitId = bestB.id;
+    // Reset Stage 2 collapse & sub-filters for a clean fresh view
+    state.showAllAssists = false;
+    state.showAllRatchets = false;
+    state.showAllBits = false;
+    state.ratchetHeightFilter = 'all';
+    state.bitTypeFilter = 'all';
   }
 
   let toastTimer = null;
@@ -816,17 +975,20 @@
     el.textContent = msg;
     el.classList.add('show');
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 2500);
   }
 
-  const searchEl = document.getElementById('blade-search');
-  if (searchEl) {
-    searchEl.addEventListener('input', (e) => {
-      state.searchQuery = e.target.value;
-      renderStage1();
-    });
-  }
+  // Live search inputs
+  document.getElementById('blade-search')?.addEventListener('input', (e) => {
+    state.searchQuery = e.target.value;
+    renderStage1();
+  });
+  document.getElementById('catalog-search')?.addEventListener('input', (e) => {
+    state.catalogQuery = e.target.value;
+    renderFullCatalog();
+  });
 
+  // Delegated click handler
   document.addEventListener('click', (e) => {
     const btn = e.target.closest('[data-action]');
     if (!btn) return;
@@ -834,22 +996,31 @@
 
     if (action === 'switch-tab') {
       state.activeTab = btn.dataset.tab;
+      pushHash(state.activeTab === 'meta' ? '#meta' : `#stage-${state.stage}`);
       renderAll();
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } else if (action === 'go-stage') {
       goToStage(Number(btn.dataset.stage));
+    } else if (action === 'scroll-to') {
+      document.getElementById(btn.dataset.target)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     } else if (action === 'select-type') {
       state.selectedType = btn.dataset.id;
       renderStage1();
     } else if (action === 'filter-line') {
       state.selectedLine = btn.dataset.line;
       renderStage1();
+    } else if (action === 'reset-stage1-filters') {
+      state.selectedType = 'all';
+      state.selectedLine = 'all';
+      state.searchQuery = '';
+      const inp = document.getElementById('blade-search');
+      if (inp) inp.value = '';
+      renderStage1();
     } else if (action === 'pick-blade-next') {
-      // 點選戰刃後自動套用最佳推薦，並立即跳轉至「固鎖與軸心（CX含輔助刃）」介面！
       applyBestForBlade(btn.dataset.id);
       const b = getBlade(btn.dataset.id);
       goToStage(2);
-      showToast(`已選擇「${b.name}」，請確認或微調推薦${isCX(b) ? '輔助刃、' : ''}固鎖與軸心！`);
+      showToast(`已選擇「${b.name}」，請確認推薦${isCX(b) ? '輔助刃、' : ''}固鎖與軸心！`);
     } else if (action === 'select-assist') {
       state.selectedAssistId = btn.dataset.id;
       renderStepper();
@@ -862,16 +1033,24 @@
       state.selectedBitId = btn.dataset.id;
       renderStepper();
       renderStage2();
+    } else if (action === 'toggle-expand') {
+      if (btn.dataset.which === 'assists') state.showAllAssists = !state.showAllAssists;
+      if (btn.dataset.which === 'ratchets') state.showAllRatchets = !state.showAllRatchets;
+      if (btn.dataset.which === 'bits') state.showAllBits = !state.showAllBits;
+      renderStage2();
+    } else if (action === 'filter-ratchet-height') {
+      state.ratchetHeightFilter = btn.dataset.val;
+      renderStage2();
+    } else if (action === 'filter-bit-type') {
+      state.bitTypeFilter = btn.dataset.val;
+      renderStage2();
     } else if (action === 'apply-best') {
       applyBestForBlade(state.selectedBladeId);
       renderAll();
-      const b = getBlade(state.selectedBladeId);
-      showToast(`已為 ${b.name} 套用最佳推薦配置！`);
+      showToast(`已為 ${getBlade(state.selectedBladeId).name} 套用最佳推薦配置！`);
     } else if (action === 'apply-stock') {
       const b = getBlade(state.selectedBladeId);
-      if (isCX(b) && b.stock.assist && ASSISTS.some(a => a.id === b.stock.assist)) {
-        state.selectedAssistId = b.stock.assist;
-      }
+      if (isCX(b) && b.stock.assist && ASSISTS.some(a => a.id === b.stock.assist)) state.selectedAssistId = b.stock.assist;
       if (RATCHETS.some(r => r.id === b.stock.ratchet)) state.selectedRatchetId = b.stock.ratchet;
       if (BITS.some(x => x.id === b.stock.bit)) state.selectedBitId = b.stock.bit;
       renderAll();
@@ -918,15 +1097,15 @@
         const blade = pool[Math.floor(Math.random() * pool.length)];
         let assistId;
         if (isCX(blade)) {
-          const bestA = ASSISTS.map(a => scoreAssistForBlade(a, blade)).sort((x, y) => y.score - x.score).find(x => !usedA.has(x.assist.id)).assist;
-          assistId = bestA.id;
+          const pickedA = ASSISTS.map(a => scoreAssistForBlade(a, blade)).sort((x, y) => y.score - x.score).find(x => !usedA.has(x.assist.id))?.assist || ASSISTS[0];
+          assistId = pickedA.id;
           usedA.add(assistId);
         }
-        const bestR = RATCHETS.map(r => scoreRatchetForBlade(r, blade)).sort((a, b) => b.score - a.score).find(x => !usedR.has(x.ratchet.id)).ratchet;
-        usedR.add(bestR.id);
-        const bestB = BITS.map(b => scoreBitForCombo(b, blade, bestR)).sort((a, b) => b.score - a.score).find(x => !usedBit.has(x.bit.id)).bit;
-        usedBit.add(bestB.id);
-        return { blade: blade.id, ...(assistId ? { assist: assistId } : {}), ratchet: bestR.id, bit: bestB.id };
+        const pickedR = RATCHETS.map(r => scoreRatchetForBlade(r, blade)).sort((a, b) => b.score - a.score).find(x => !usedR.has(x.ratchet.id))?.ratchet || RATCHETS[0];
+        usedR.add(pickedR.id);
+        const pickedB = BITS.map(b => scoreBitForCombo(b, blade, pickedR)).sort((a, b) => b.score - a.score).find(x => !usedBit.has(x.bit.id))?.bit || BITS[0];
+        usedBit.add(pickedB.id);
+        return { blade: blade.id, ...(assistId ? { assist: assistId } : {}), ratchet: pickedR.id, bit: pickedB.id };
       });
       saveDeck();
       renderDeckSection();
@@ -941,23 +1120,23 @@
 
         let aId;
         if (isCX(blade)) {
-          aId = slot.assist || (blade.stock && blade.stock.assist) || 'W';
+          aId = slot.assist || blade.stock?.assist || 'W';
           if (usedA.has(aId)) {
-            aId = ASSISTS.map(a => scoreAssistForBlade(a, blade)).sort((x, y) => y.score - x.score).find(x => !usedA.has(x.assist.id)).assist.id;
+            aId = (ASSISTS.map(a => scoreAssistForBlade(a, blade)).sort((x, y) => y.score - x.score).find(x => !usedA.has(x.assist.id))?.assist || ASSISTS[0]).id;
           }
           usedA.add(aId);
         }
 
         let rId = slot.ratchet;
         if (usedR.has(rId)) {
-          rId = RATCHETS.map(r => scoreRatchetForBlade(r, blade)).sort((a, b) => b.score - a.score).find(x => !usedR.has(x.ratchet.id)).ratchet.id;
+          rId = (RATCHETS.map(r => scoreRatchetForBlade(r, blade)).sort((a, b) => b.score - a.score).find(x => !usedR.has(x.ratchet.id))?.ratchet || RATCHETS[0]).id;
         }
         usedR.add(rId);
         const ratchet = getRatchet(rId);
 
         let bitId = slot.bit;
         if (usedBit.has(bitId)) {
-          bitId = BITS.map(b => scoreBitForCombo(b, blade, ratchet)).sort((a, b) => b.score - a.score).find(x => !usedBit.has(x.bit.id)).bit.id;
+          bitId = (BITS.map(b => scoreBitForCombo(b, blade, ratchet)).sort((a, b) => b.score - a.score).find(x => !usedBit.has(x.bit.id))?.bit || BITS[0]).id;
         }
         usedBit.add(bitId);
 
@@ -971,7 +1150,7 @@
       const slot = state.deck[idx];
       const blade = getBlade(slot.blade);
       state.selectedBladeId = blade.id;
-      if (isCX(blade)) state.selectedAssistId = slot.assist || (blade.stock && blade.stock.assist) || 'W';
+      if (isCX(blade)) state.selectedAssistId = slot.assist || blade.stock?.assist || 'W';
       state.selectedRatchetId = slot.ratchet;
       state.selectedBitId = slot.bit;
       goToStage(2);
@@ -985,7 +1164,7 @@
     } else if (action === 'load-meta') {
       const blade = getBlade(btn.dataset.blade);
       state.selectedBladeId = blade.id;
-      if (isCX(blade)) state.selectedAssistId = btn.dataset.assist || (blade.stock && blade.stock.assist) || 'W';
+      if (isCX(blade)) state.selectedAssistId = btn.dataset.assist || blade.stock?.assist || 'W';
       state.selectedRatchetId = btn.dataset.ratchet;
       state.selectedBitId = btn.dataset.bit;
       goToStage(3);
@@ -998,10 +1177,7 @@
       goToStage(2);
       showToast(`已從圖鑑選擇「${getBlade(btn.dataset.id).name}」，進入固鎖與軸心配置`);
     } else if (action === 'catalog-pick-assist') {
-      // Pick a CX blade if current isn't CX
-      if (!isCX(getBlade(state.selectedBladeId))) {
-        applyBestForBlade('emperor-might');
-      }
+      if (!isCX(getBlade(state.selectedBladeId))) applyBestForBlade('emperor-might');
       state.selectedAssistId = btn.dataset.id;
       goToStage(2);
       showToast(`已套用 CX 輔助刃：${getAssist(btn.dataset.id).name}`);
@@ -1016,6 +1192,10 @@
     }
   });
 
-  // Init at Stage 1
+  // Initialize from current URL hash if present
+  const initHash = window.location.hash;
+  if (initHash === '#meta') state.activeTab = 'meta';
+  else if (initHash === '#stage-2') state.stage = 2;
+  else if (initHash === '#stage-3') state.stage = 3;
   renderAll();
 })();
