@@ -15,7 +15,7 @@
   <link rel="apple-touch-icon" sizes="180x180" href="./assets/icons/apple-touch-icon.png" />
   <link rel="manifest" href="./manifest.json" />
 
-  <link rel="stylesheet" href="./styles.css?v=8" />
+  <link rel="stylesheet" href="./styles.css?v=9" />
 </head>
 <body class="splash-active">
   <!-- APP 啟動進場動畫（純白競技 X-Dash 風格，點擊任意處可即時略過） -->
@@ -86,7 +86,7 @@
     <!-- ===================================================== -->
     <main id="view-wizard">
 
-      <!-- 常駐 3on3 出戰順序選擇槽（自由選擇 1st / 2nd / 3rd，不自動強塞其他陀螺） -->
+      <!-- 常駐 3on3 出戰順序選擇槽（自由選擇 1st / 2nd / 3rd） -->
       <div id="lineup-dock" class="lineup-dock"></div>
 
       <!-- 3-Stage Interactive Stepper -->
@@ -259,7 +259,22 @@
           <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
             <button class="btn-soft" data-action="apply-best">✨ 最佳推薦</button>
             <button class="btn-outline" data-action="apply-stock">📦 原裝對照</button>
-            <button class="btn-primary" data-action="copy-combo">📋 複製配置文字</button>
+          </div>
+        </div>
+
+        <!-- Prominent Hero Assign-to-Order CTA Card -->
+        <div id="assign-order-hero" class="assign-order-bar">
+          <div class="assign-order-head">
+            <span class="assign-order-kicker">⚡ 排入 3on3 出戰順序</span>
+            <div class="assign-order-title">
+              將目前配置 <span id="assign-current-label" class="assign-combo-chip"></span> 排入出戰順序：
+            </div>
+            <div class="assign-order-sub">點選下方順位排入後，將自動跳轉回最上方「目前 3on3 出戰陣容」繼續選擇下一顆陀螺</div>
+          </div>
+          <div class="deck-assign-btns">
+            <button class="btn-primary assign-slot-btn" data-action="assign-deck" data-idx="0">🥇 排入 1st 先鋒</button>
+            <button class="btn-soft assign-slot-btn" data-action="assign-deck" data-idx="1">🥈 排入 2nd 中堅</button>
+            <button class="btn-soft assign-slot-btn" data-action="assign-deck" data-idx="2">🥉 排入 3rd 大將</button>
           </div>
         </div>
 
@@ -369,17 +384,6 @@
             </div>
           </div>
 
-          <div class="assign-order-bar">
-            <div style="font-size:13px;font-weight:800;color:var(--brand-dark);">
-              ⚡ 將目前配置「<span id="assign-current-label"></span>」排入出戰順序：
-            </div>
-            <div class="deck-assign-btns">
-              <button class="btn-primary" data-action="assign-deck" data-idx="0">🥇 排入 1st 先鋒</button>
-              <button class="btn-soft" data-action="assign-deck" data-idx="1">🥈 排入 2nd 中堅</button>
-              <button class="btn-soft" data-action="assign-deck" data-idx="2">🥉 排入 3rd 大將</button>
-            </div>
-          </div>
-
           <div id="deck-validation-bar" class="validation-bar"></div>
           <div id="deck-slots-grid" class="deck-slots-grid"></div>
 
@@ -438,7 +442,7 @@
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script src="./data.js?v=8"></script>
-  <script src="./app.js?v=8"></script>
+  <script src="./data.js?v=9"></script>
+  <script src="./app.js?v=9"></script>
 </body>
 </html>

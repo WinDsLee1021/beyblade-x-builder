@@ -1,5 +1,5 @@
 // BEYBLADE X 全系列陀螺推薦配置系統
-// 整合所有配置去重 + 自由挑選 1st/2nd/3rd 出戰順序（預設空位，以建議方式推薦搭檔，絕不自動強塞其他陀螺）+ 全流程防重複零件遞補
+// 整合所有配置去重 + 自由挑選 1st/2nd/3rd 出戰順序 + 全流程防重複零件遞補 + 配件自動置中跳轉
 
 (function () {
   const { TYPES, ASSISTS, BLADES, RATCHETS, BITS, BLADE_ARCHETYPES, META_COMBOS, DECK_PRESETS } = window.BEY_DATA;
@@ -490,7 +490,6 @@
       <div class="lineup-dock-head">
         <div>🏆 目前 3on3 出戰陣容（已選 <strong style="color:var(--brand-dark);">${filledCount} / 3</strong> 顆・點選任一順位即可自由配置）</div>
         <div style="display:flex;gap:6px;align-items:center;">
-          ${filledCount > 0 ? `<button class="btn-outline" style="padding:3px 9px;font-size:11.5px;" data-action="go-stage" data-stage="3">查看戰鬥順序 ➔</button>` : ''}
           ${filledCount > 0 ? `<button class="btn-outline" style="padding:3px 9px;font-size:11.5px;" data-action="clear-all-deck">🗑️ 清空</button>` : ''}
         </div>
       </div>
@@ -1135,9 +1134,8 @@
           <div class="empty-slot-card ${state.targetSlot === idx ? 'targeting' : ''}">
             <div style="font-size:28px;">${SLOT_ICON[idx]}</div>
             <div style="font-size:14px;font-weight:900;color:var(--brand-dark);">${roles[idx]}</div>
-            <div style="font-size:12.5px;color:var(--text-muted);">尚未選擇此順位出戰陀螺（不會自動硬塞）</div>
+            <div style="font-size:12.5px;color:var(--text-muted);">尚未選擇此順位出戰陀螺</div>
             <div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:4px;">
-              <button class="btn-primary" data-action="pick-new-for-slot" data-idx="${idx}">➕ 自由挑選此順位戰刃</button>
               <button class="btn-soft" data-action="assign-deck" data-idx="${idx}">排入上方目前配置</button>
             </div>
           </div>
@@ -1525,7 +1523,7 @@
       : '已依目前出戰順序分配最佳無重複零件！');
   }
 
-  function assignComboToSlot(slotIdx, bladeId, assistId, ratchetId, bitId) {
+  function assignComboToSlot(slotIdx, bladeId, assistId, ratchetId, bitId, jumpToNextPick = false) {
     const blade = getBlade(bladeId);
     const otherOcc = getOccupiedParts(slotIdx);
 
@@ -1560,27 +1558,78 @@
     state.selectedBitId = picked.bitId;
     state.lastFallbackNotes = picked.notes;
 
-    // 貼心自動將下一個目標順位指到剩餘空位（不自動塞陀螺，只是方便玩家接著自由選！）
+    // 貼心自動將下一個目標順位指到剩餘空位
     const nextEmpty = state.deck.findIndex(x => !x);
     state.targetSlot = nextEmpty >= 0 ? nextEmpty : slotIdx;
+
+    if (jumpToNextPick && nextEmpty >= 0) {
+      state.activeTab = 'wizard';
+      state.stage = 1;
+      pushHash('#stage-1');
+    }
 
     saveDeck();
     renderAll();
 
+    // 排入後自動捲動至最上方「目前 3on3 出戰陣容」並加上視覺高亮脈動，方便直接選下一顆陀螺！
+    if (jumpToNextPick) {
+      scrollToFocusTarget('lineup-dock', false);
+      const dock = document.getElementById('lineup-dock');
+      if (dock) {
+        dock.classList.remove('dock-pulse');
+        void dock.offsetWidth;
+        dock.classList.add('dock-pulse');
+      }
+    }
+
     const finalName = formatComboName(blade, isCX(blade) ? getAssist(picked.assistId) : null, getRatchet(picked.ratchetId), getBit(picked.bitId));
-    if (picked.notes.length > 0) {
+    if (jumpToNextPick && nextEmpty >= 0) {
+      showToast(picked.notes.length > 0
+        ? `已排入 ${SLOT_SHORT[slotIdx]}（遞補為 ${finalName}）➔ 請挑選下一顆【${SLOT_SHORT[nextEmpty]}】！`
+        : `已排入 ${SLOT_SHORT[slotIdx]}「${finalName}」➔ 請挑選下一顆【${SLOT_SHORT[nextEmpty]}】！`);
+    } else if (picked.notes.length > 0) {
       showToast(`已排入 ${SLOT_SHORT[slotIdx]}（自動遞補為「${finalName}」）`);
+    } else if (nextEmpty === -1) {
+      showToast(`🎉 已排入 ${SLOT_SHORT[slotIdx]}「${finalName}」，3on3 陣容完成！`);
     } else {
       showToast(`已將「${finalName}」排入 ${SLOT_SHORT[slotIdx]}！`);
     }
   }
 
   // =========================================================================
-  // NAVIGATION & EVENTS
+  // NAVIGATION & SMART AUTO-CENTER SCROLL
   // =========================================================================
 
   function pushHash(hash) {
     try { if (window.location.hash !== hash) window.history.pushState(null, '', hash); } catch (_) {}
+  }
+
+  function getActiveStage2PanelId() {
+    const blade = getBlade(state.selectedBladeId);
+    if (state.stage2SubStep === 'assist' && isCX(blade)) return 'cx-assist-section';
+    if (state.stage2SubStep === 'bit') return 'bit-panel';
+    if (state.stage2SubStep === 'archetypes') return 'archetypes-panel';
+    return 'ratchet-panel';
+  }
+
+  // 智慧置中定位：選擇戰刃／輔助刃／固鎖／軸心時直接將配件面板置中（若高於螢幕則對齊頂部），無需手動滑動！
+  function scrollToFocusTarget(elId, preferCenter = true) {
+    requestAnimationFrame(() => {
+      const el = document.getElementById(elId);
+      if (!el) return;
+      const rect = el.getBoundingClientRect();
+      const vh = window.innerHeight || 800;
+      const stickyPad = state.stage === 2 ? 84 : 16;
+      const usableH = vh - stickyPad;
+      const currentY = window.scrollY || window.pageYOffset || 0;
+      let targetY;
+      if (preferCenter && rect.height <= usableH - 20) {
+        targetY = currentY + rect.top - Math.max(10, (usableH - rect.height) / 2);
+      } else {
+        targetY = currentY + rect.top - 10;
+      }
+      window.scrollTo({ top: Math.max(0, Math.round(targetY)), behavior: 'smooth' });
+    });
   }
 
   function goToStage(num, shouldScroll = true, recordHistory = true) {
@@ -1588,7 +1637,12 @@
     state.stage = num;
     if (recordHistory) pushHash(`#stage-${num}`);
     renderAll();
-    if (shouldScroll) window.scrollTo({ top: 0, behavior: 'smooth' });
+    if (shouldScroll) {
+      if (num === 1) scrollToFocusTarget('stage-1', true);
+      else if (num === 2) scrollToFocusTarget(getActiveStage2PanelId(), true);
+      else if (num === 3) scrollToFocusTarget('assign-order-hero', false);
+      else window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
   }
 
   window.addEventListener('hashchange', () => {
@@ -1690,17 +1744,17 @@
     } else if (action === 'switch-part-step') {
       state.stage2SubStep = btn.dataset.step;
       renderStage2();
-      document.getElementById('stage2-part-tabs')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      scrollToFocusTarget(getActiveStage2PanelId(), true);
     } else if (action === 'stage2-prev') {
       const blade = getBlade(state.selectedBladeId);
       if (state.stage2SubStep === 'bit') {
         state.stage2SubStep = 'ratchet';
         renderStage2();
-        window.scrollTo({ top: 0, behavior: 'smooth' });
+        scrollToFocusTarget(getActiveStage2PanelId(), true);
       } else if (state.stage2SubStep === 'ratchet' && isCX(blade)) {
         state.stage2SubStep = 'assist';
         renderStage2();
-        window.scrollTo({ top: 0, behavior: 'smooth' });
+        scrollToFocusTarget(getActiveStage2PanelId(), true);
       } else {
         goToStage(1);
       }
@@ -1742,14 +1796,14 @@
       state.lastFallbackNotes = [];
       state.stage2SubStep = 'ratchet';
       renderStepper(); renderStage2();
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      scrollToFocusTarget('ratchet-panel', true);
       showToast(`已選輔助刃「${a.name}」➔ 自動跳轉固鎖介面！`);
     } else if (action === 'select-ratchet') {
       state.selectedRatchetId = btn.dataset.id;
       state.lastFallbackNotes = [];
       state.stage2SubStep = 'bit';
       renderStepper(); renderStage2();
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      scrollToFocusTarget('bit-panel', true);
       showToast(`已選固鎖「${btn.dataset.id}」➔ 自動跳轉軸心介面！`);
     } else if (action === 'select-bit') {
       const blade = getBlade(state.selectedBladeId);
@@ -1791,20 +1845,12 @@
     } else if (action === 'toggle-spin') {
       state.spinPreview = !state.spinPreview;
       renderStage3();
-    } else if (action === 'copy-combo') {
-      const b = getBlade(state.selectedBladeId);
-      const as = isCX(b) ? getAssist(state.selectedAssistId) : null;
-      const r = getRatchet(state.selectedRatchetId);
-      const bit = getBit(state.selectedBitId);
-      const text = `${b.code} ${formatComboName(b, as, r, bit)} (${b.en}${as ? ' ' + as.en : ''} ${r.name} ${bit.en})`;
-      if (navigator.clipboard) navigator.clipboard.writeText(text).then(() => showToast(`已複製配置：${text}`)).catch(() => showToast(text));
-      else showToast(text);
     } else if (action === 'assign-deck') {
       const idx = Number(btn.dataset.idx);
-      assignComboToSlot(idx, state.selectedBladeId, state.selectedAssistId, state.selectedRatchetId, state.selectedBitId);
+      assignComboToSlot(idx, state.selectedBladeId, state.selectedAssistId, state.selectedRatchetId, state.selectedBitId, true);
     } else if (action === 'adopt-suggestion') {
       const slotIdx = Number(btn.dataset.slot);
-      assignComboToSlot(slotIdx, btn.dataset.blade, btn.dataset.assist || null, btn.dataset.ratchet, btn.dataset.bit);
+      assignComboToSlot(slotIdx, btn.dataset.blade, btn.dataset.assist || null, btn.dataset.ratchet, btn.dataset.bit, false);
     } else if (action === 'optimize-deck-order' || action === 'fix-conflicts') {
       optimizeDeckByOrder();
     } else if (action === 'apply-preset') {
