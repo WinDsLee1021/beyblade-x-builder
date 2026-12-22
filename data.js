@@ -963,6 +963,101 @@ window.BEY_DATA = {
     { id: 'S', name: 'S 尖刺軸', en: 'Spike', type: 'defense', weight: 2.0, teeth: 12, thickCollar: false, heightMod: 0, img: './assets/parts/bits/S.webp', tag: '極細定點', desc: '犀牛鐵角原裝極細尖刺底，單點摩擦極低但傾斜後容易失衡。', mod: { atk: -2, def: 12, sta: 11, dash: -8, burst: -6, lad: 4 } }
   ],
 
+  // 依戰刃類型與特性提供「多套主流配置方式（流派）」範本，並可針對熱門戰刃提供專屬客製流派
+  BLADE_ARCHETYPES: {
+    'wizard-rod': [
+      { title: '🏆 冠軍穩贏持久流', assist: null, ratchet: '9-60', bit: 'B', desc: '最小暴露固鎖配球軸，稱霸絕大多數持久內戰。' },
+      { title: '🛡️ 防爆鐵壁反快攻', assist: null, ratchet: '9-60', bit: 'H', desc: '換裝粗軸頸六角軸，硬扛重擊強攻不爆裂。' },
+      { title: '⚡ 低重心抗掀持久', assist: null, ratchet: '5-60', bit: 'LO', desc: '五瓣重環配低小球，防低位鑽擊且尾盤穩定。' },
+      { title: '🌀 偏心脫袋持久流', assist: null, ratchet: '1-60', bit: 'FB', desc: '利用 1-60 偏心彈回奇效搭配自由球卸力。' }
+    ],
+    'phoenix-wing': [
+      { title: '⚔️ 連段控場王道流', assist: null, ratchet: '3-60', bit: 'R', desc: '三羽對齊 3-60，搭突襲軸連發 2~3 次精準衝刺。' },
+      { title: '💥 偏心低空重砲流', assist: null, ratchet: '1-60', bit: 'LR', desc: '單側集中質量搭配低突襲，直接掀飛持久重機。' },
+      { title: '⚖️ 全能中盤反打流', assist: null, ratchet: '5-60', bit: 'P', desc: '斜射猛攻、平射中盤駐守，容錯率極高。' },
+      { title: '🔥 超重壓制推進流', assist: null, ratchet: '7-60', bit: 'L', desc: '超過 48g 質量配水平軸，撞擊與尾盤兩不誤。' }
+    ],
+    'shark-scale': [
+      { title: '⚡ 低空高壓連擊流', assist: null, ratchet: '3-60', bit: 'LR', desc: '持續高壓追擊主流配法，專拆持久單核陣。' },
+      { title: '💥 超低貼盤爆裂流', assist: null, ratchet: '4-55', bit: 'UF', desc: '極致超低重心鑽擊對手固鎖，專打爆裂終結。' },
+      { title: '🔥 超重七瓣推進流', assist: null, ratchet: '7-60', bit: 'R', desc: '7.1g 厚重固鎖補強抗飛力，穩健連衝。' },
+      { title: '⚖️ 偏心暴走重擊流', assist: null, ratchet: '1-60', bit: 'K', desc: '結合偏心重擊與踢擊軸姿態穩定。' }
+    ],
+    'cobalt-dragoon': [
+      { title: '🌀 版本解答吸轉流', assist: null, ratchet: '5-60', bit: 'E', desc: '左旋吸轉配寬圓盤升降軸，專門尾盤反殺魔導神杖！' },
+      { title: '🛡️ 防爆左旋控場流', assist: null, ratchet: '9-60', bit: 'E', desc: '改搭 9-60 強化抗爆裂，降低對攻被擊爆風險。' },
+      { title: '⚔️ 暴力左旋強攻流', assist: null, ratchet: '1-60', bit: 'LR', desc: '放棄吸轉改走正面低空強拆，出奇不意擊飛敵手。' },
+      { title: '⚖️ 重軸水平平衡流', assist: null, ratchet: '7-60', bit: 'L', desc: '兼顧左旋衝擊爆發與超強尾盤 LAD 補正。' }
+    ],
+    'meteor-dragoon': [
+      { title: '🌀 UX左旋吸轉流', assist: null, ratchet: '7-60', bit: 'E', desc: '超重左旋外重心搭升降軸，尾盤吸轉與壓迫感滿分。' },
+      { title: '🛡️ 九齒防爆吸轉流', assist: null, ratchet: '9-60', bit: 'E', desc: '極大化防爆裂，穩健處理快攻突襲。' },
+      { title: '⚔️ 重裝左旋硬拆流', assist: null, ratchet: '5-60', bit: 'L', desc: '水平軸強化正面換血與尾盤穩定性。' }
+    ],
+    'aero-pegasus': [
+      { title: '⚔️ 頂級低突襲先鋒', assist: null, ratchet: '3-60', bit: 'LR', desc: '三翼對齊低重心，高機動連段破防力驚人。' },
+      { title: '💥 偏心一擊強襲流', assist: null, ratchet: '1-60', bit: 'R', desc: '極大化單點爆發與高速衝刺連擊。' },
+      { title: '⚖️ 重裝水平全能流', assist: null, ratchet: '7-60', bit: 'L', desc: '提升對撞質量並保有優異尾盤續航。' }
+    ],
+    'silver-wolf': [
+      { title: '⏳ 高位自由卸力流', assist: null, ratchet: '3-80', bit: 'FB', desc: '拉高重心讓自由旋轉外環迎擊並卸除撞擊！' },
+      { title: '🛡️ 低位防爆持久流', assist: null, ratchet: '9-60', bit: 'B', desc: '壓低重心＋9-60 防爆，全面對抗低位快攻。' },
+      { title: '🧱 防爆六角鐵壁流', assist: null, ratchet: '9-60', bit: 'H', desc: '面對強攻陣容不動如山，反震讓對手耗盡體力。' },
+      { title: '🧊 無刃防倒穩盤流', assist: null, ratchet: '0-80', bit: 'WB', desc: '無凸刃厚環配圍牆球，極致抗傾斜防翻車。' }
+    ],
+    'clock-mirage': [
+      { title: '⏳ 正圓低球持久流', assist: null, ratchet: '9-65', bit: 'LO', desc: '原裝神配法，圓滑 37g 鐘盤拉滿旋轉耐力。' },
+      { title: '🏆 九齒球軸王道流', assist: null, ratchet: '9-60', bit: 'B', desc: '再降 0.5mm 重心並換裝標準球軸穩居中盤。' },
+      { title: '🛡️ 防快攻六角流', assist: null, ratchet: '5-60', bit: 'H', desc: '犧牲少許尾盤換取頂尖防爆裂與抗擊飛能力。' }
+    ],
+    'tyranno-beat': [
+      { title: '⚖️ 攻守切換全能流', assist: null, ratchet: '5-60', bit: 'P', desc: '平射穩守、斜射猛攻，大賽最萬用的反打王牌。' },
+      { title: '💥 偏心重鎚水平流', assist: null, ratchet: '1-60', bit: 'L', desc: '台灣賽場高人氣重擊配法，爆發與尾盤兼備。' },
+      { title: '🔥 超重中位連擊流', assist: null, ratchet: '7-70', bit: 'R', desc: '46g+ 中位重壓砸擊，上下連段反震超猛。' },
+      { title: '🛡️ 重裝防反六角流', assist: null, ratchet: '7-60', bit: 'H', desc: '硬吃強攻並靠不規則重刃把對手彈飛。' }
+    ],
+    'impact-drake': [
+      { title: '💥 48g橡膠推土機', assist: null, ratchet: '7-60', bit: 'LR', desc: '超重固鎖配橡膠刃與低突襲，開局前 5 秒暴力清盤。' },
+      { title: '⚡ 極速爆裂強拆流', assist: null, ratchet: '9-60', bit: 'LF', desc: '高防爆 9-60 配低平軸，專攻魔導神杖底盤。' },
+      { title: '🔥 偏心一發入魂流', assist: null, ratchet: '1-60', bit: 'R', desc: '單側偏心結合橡膠高摩擦，極限擊飛對手。' }
+    ],
+    'dran-buster': [
+      { title: '💥 偏心大劍一擊流', assist: null, ratchet: '1-60', bit: 'LF', desc: '1-60 凸刃對齊劍尖，開局 3 秒一發秒殺持久王！' },
+      { title: '⚡ 貼盤超低突襲流', assist: null, ratchet: '1-60', bit: 'LR', desc: '略降自爆風險、保有第二次衝刺補刀機會。' },
+      { title: '🔥 下沉平軸狙擊流', assist: null, ratchet: '3-60', bit: 'UF', desc: '極致貼地切入，從正下方把對手整顆鏟飛。' }
+    ],
+    'emperor-might': [
+      { title: '🔥 超重金屬破陣流', assist: 'H', ratchet: '7-60', bit: 'R', desc: '總重 50g+ 輾壓傳統 BX/UX 機體，正面硬拆無敵。' },
+      { title: '🛡️ 巨輪防爆鐵壁流', assist: 'W', ratchet: '9-60', bit: 'H', desc: '換裝 W 巨輪輔助刃與六角軸，化身不動如山重堡壘。' },
+      { title: '⚖️ 重裝水平全能流', assist: 'H', ratchet: '5-60', bit: 'L', desc: '兼具強襲破壞力與優異尾盤姿態補正。' }
+    ],
+    'pegasus-blast': [
+      { title: '⚡ 巨輪超重強攻流', assist: 'W', ratchet: '3-60', bit: 'LR', desc: 'CX 賽場最夯改法：W 輔助刃補滿質量與續航！' },
+      { title: '💥 強襲偏心爆發流', assist: 'A', ratchet: '1-60', bit: 'LF', desc: '保留三翼強襲輔助刃，追求開局極限擊飛。' },
+      { title: '🔥 重裝踢擊連段流', assist: 'H', ratchet: '7-60', bit: 'K', desc: '超重撞擊配六角踢擊軸，衝擊後姿態不亂。' }
+    ],
+    'cerberus-flame': [
+      { title: '⏳ 巨輪卸力持久流', assist: 'W', ratchet: '9-60', bit: 'FB', desc: 'W 巨輪＋自由球打造 48g 級超重持久坦克。' },
+      { title: '🧱 防倒圍牆球流', assist: 'W', ratchet: '0-60', bit: 'WB', desc: '無刃低環配圍牆球，受猛撞仍穩立盤心。' },
+      { title: '🛡️ 自由防爆六角流', assist: 'F', ratchet: '7-60', bit: 'H', desc: '自由旋轉輔助環搭六角防爆軸，專克快攻陣。' }
+    ],
+    'knight-mail': [
+      { title: '🛡️ 鋼珠重裝防反流', assist: null, ratchet: '7-60', bit: 'H', desc: '鋼珠吸震＋7.1g 重環＋六角軸，快攻手頭號噩夢。' },
+      { title: '🧱 超低貼盤下沉流', assist: null, ratchet: '9-60', bit: 'UN', desc: '壓低車身貼盤駐守，讓攻擊手無法從下方掀翻。' },
+      { title: '⚖️ 防禦反攻尖點流', assist: null, ratchet: '5-60', bit: 'P', desc: '具備主動反打能力的攻守兼備型騎士。' }
+    ],
+    'leon-crest': [
+      { title: '🛡️ 七角鐵壁防爆流', assist: null, ratchet: '7-60', bit: 'H', desc: '七瓣重環對齊七角厚壁，搭六角軸硬吃一切強攻。' },
+      { title: '🧱 貼盤止滑防禦流', assist: null, ratchet: '9-60', bit: 'D', desc: '圓點軸受撞即剎車，極難被擠出戰鬥盤。' },
+      { title: '⏳ 防倒圍牆持久流', assist: null, ratchet: '0-70', bit: 'WB', desc: '厚實無刃環搭圍牆球，穩拿持久分。' }
+    ],
+    'scorpio-spear': [
+      { title: '⚖️ 超重無刃踢擊流', assist: null, ratchet: '0-70', bit: 'K', desc: '近 40g 戰刃配 0-70 無刃環，對撞穩如磐石。' },
+      { title: '🛡️ 防爆重裝六角流', assist: null, ratchet: '9-60', bit: 'H', desc: '壓低重心強化防爆，硬扛任何重砲連擊。' },
+      { title: '⚔️ 重型低突襲強攻', assist: null, ratchet: '7-60', bit: 'LR', desc: '善用近 49g 總重化作暴力推土機！' }
+    ]
+  },
+
   META_COMBOS: [
     { blade: 'wizard-rod', ratchet: '9-60', bit: 'B', tier: 'T0', source: 'WBO / Metabeys 冠軍常客', role: '環境最強持久錨點', note: '以最小暴露固鎖 9-60 彌補球軸細軸頸弱點，壓制全場持久對局。' },
     { blade: 'shark-scale', ratchet: '3-60', bit: 'LR', tier: 'T0', source: 'Metabeys 新世代強攻 #1', role: '低空高壓連擊手', note: '鋼鱗鯊持續高壓追擊能力極強，搭 LR 軸能貼盤切入各種重型持久陣。' },
@@ -970,17 +1065,29 @@ window.BEY_DATA = {
     { blade: 'pegasus-blast', assist: 'W', ratchet: '3-60', bit: 'LR', tier: 'T0', source: 'CX 頂級強攻', role: '重裝巨輪爆擊天馬', note: 'CX 天馬裝上 W 巨輪輔助刃補滿續航與質量，攻守表現極度恐怖。' },
     { blade: 'cobalt-dragoon', ratchet: '5-60', bit: 'E', tier: 'T0', source: 'Metabeys 逆旋霸主', role: '左旋尾盤吸轉殺手', note: '左旋青龍搭升降軸，最能穩定在持久尾盤擊敗神杖 9-60B 的逆旋神配置。' },
     { blade: 'phoenix-wing', ratchet: '3-60', bit: 'R', tier: 'T0', source: 'BeybladeHub 熱門常青', role: '穩健連段強攻王', note: '紅鳳凰三羽刃與 3-60 重心對齊，搭 R 軸可打出多次精準 X 衝刺。' },
+    { blade: 'wizard-rod', ratchet: '9-60', bit: 'H', tier: 'T0', source: 'GoShoot / WBO 防爆首選', role: '防爆鐵壁神杖', note: '換上粗軸頸六角軸後幾乎免疫快攻擊爆，同時保有壓倒性持久力。' },
     { blade: 'clock-mirage', ratchet: '9-65', bit: 'LO', tier: 'T0', source: 'UX 新世代持久雙壁', role: '正圓鐘盤持久王', note: '幾近正圓的 37g 鐘盤搭低小球軸，與神杖分庭抗禮。' },
+    { blade: 'aero-pegasus', ratchet: '1-60', bit: 'LR', tier: 'T0', source: '日本 G1 大賽主流', role: '偏心極速連段先鋒', note: '空力天馬搭 1-60 強化首波擊飛爆發，同時保留低突襲續航。' },
     { blade: 'cerberus-flame', assist: 'W', ratchet: '9-60', bit: 'FB', tier: 'T1', source: 'CX 持久防禦頂點', role: '巨輪卸力三頭犬', note: 'W 巨輪輔助刃＋9-60＋自由球打造超重持久防反堡壘。' },
     { blade: 'meteor-dragoon', ratchet: '7-60', bit: 'E', tier: 'T1', source: 'UX 左旋進化霸主', role: '超重左旋逆轉王', note: '隕石青龍搭重裝 7-60 與升降軸，兼具正撞威嚇與吸轉尾盤。' },
     { blade: 'silver-wolf', ratchet: '3-80', bit: 'FB', tier: 'T1', source: 'Bey Companion 熱門榜', role: '高位卸力持久防禦', note: '銀狼利用 80 高度讓自由旋轉環迎戰攻擊型撞擊，搭自由球減少磨耗。' },
     { blade: 'tyranno-beat', ratchet: '5-60', bit: 'P', tier: 'T1', source: 'WBO 平衡常勝軍', role: '攻守切換全能反打', note: '紅暴龍依對手發射角度切換猛攻或穩守中盤，極少遇到絕對天敵。' },
-    { blade: 'dran-buster', ratchet: '1-60', bit: 'LF', tier: 'T1', source: 'BeybladeHub 一擊流', role: '極致偏心一發入魂', note: '大刀對齊 1-60 單凸刃，開局前 3 秒具備擊飛任何持久王的爆發力。' }
+    { blade: 'tyranno-beat', ratchet: '1-60', bit: 'L', tier: 'T1', source: '台灣巴哈賽場熱門', role: '偏心重鎚水平流', note: '1-60 強化紅暴龍一擊反震，L 軸確保碰撞後姿態快速回正。' },
+    { blade: 'impact-drake', ratchet: '7-60', bit: 'LR', tier: 'T1', source: 'Metabeys 重擊強攻', role: '48g 橡膠推土機', note: '39g 橡膠刃配最重 60 固鎖與低突襲，開局瞬間彈飛任何防線。' },
+    { blade: 'dran-buster', ratchet: '1-60', bit: 'LF', tier: 'T1', source: 'BeybladeHub 一擊流', role: '極致偏心一發入魂', note: '大刀對齊 1-60 單凸刃，開局前 3 秒具備擊飛任何持久王的爆發力。' },
+    { blade: 'knight-mail', ratchet: '7-60', bit: 'H', tier: 'T1', source: '防反主流代表', role: '鋼珠吸震鐵壁', note: '內置鋼珠配重裝 7-60 與六角軸，硬吃快攻並把對方反震出場。' },
+    { blade: 'scorpio-spear', ratchet: '0-70', bit: 'K', tier: 'T1', source: 'UX 重裝平衡代表', role: '48.7g 無刃踢擊', note: '近 40g 毒蠍長矛配無刃 0-70 幾乎無勾爆點，對撞極穩。' },
+    { blade: 'wolf-hunt', assist: 'F', ratchet: '0-60', bit: 'FB', tier: 'T1', source: 'CX 雙自由卸力流', role: '雙重自由旋轉銀狼', note: 'F 輔助刃＋0-60 無刃低環＋FB 自由球，層層卸力極致耐打。' },
+    { blade: 'wyvern-hover', ratchet: '3-60', bit: 'R', tier: 'T1', source: '國際賽黑馬神配置', role: '洋芋片反彈狙擊手', note: '換裝低重心 3-60R 後，不規則長橢圓刃形常打出不可思議的秒殺彈飛。' },
+    { blade: 'leon-crest', ratchet: '7-60', bit: 'H', tier: 'T1', source: '社群鐵壁防禦王', role: '七角超厚壁防反', note: '七瓣重環對齊七角厚盾，搭六角軸穩居盤心硬扛爆發。' },
+    { blade: 'whale-wave', ratchet: '5-60', bit: 'L', tier: 'T1', source: '重型平衡強攻', role: '38g巨浪水平壓制', note: '重型三浪刃配 5-60L，向下鎮壓並保有強勁尾盤。' },
+    { blade: 'unicorn-sting', ratchet: '9-60', bit: 'B', tier: 'T1', source: 'WBO 經典穩定奇兵', role: '以柔克剛持久反打', note: '半圓防禦＋半銳反擊刃形配 9-60B，在長局與對攻之間進退自如。' },
+    { blade: 'dran-brave', assist: 'H', ratchet: '6-60', bit: 'V', tier: 'T1', source: 'CX 進階攻擊流', role: '重裝漩渦勇氣龍', note: '換上 H 重裝輔助刃補齊質量，配合 V 漩渦軸爆發驚人加速。' }
   ],
 
   DECK_PRESETS: [
     {
-      id: 'meta-standard', title: '🏆 環境王道均衡陣', subtitle: '鋼鱗鯊＋神杖＋紅鳳凰（2攻 1持）', badge: '大賽勝率最高',
+      id: 'meta-standard', title: '🏆 台灣賽場王道陣', subtitle: '鋼鱗鯊＋神杖＋紅鳳凰（2攻 1持）', badge: '大賽勝率最高',
       combos: [
         { blade: 'shark-scale', ratchet: '3-60', bit: 'LR' },
         { blade: 'wizard-rod', ratchet: '9-60', bit: 'B' },
@@ -1001,6 +1108,38 @@ window.BEY_DATA = {
         { blade: 'cobalt-dragoon', ratchet: '5-60', bit: 'E' },
         { blade: 'wizard-rod', ratchet: '9-60', bit: 'H' },
         { blade: 'aero-pegasus', ratchet: '3-60', bit: 'LR' }
+      ]
+    },
+    {
+      id: 'double-stamina', title: '🛡️ 雙持久鐵壁反打陣', subtitle: '神杖＋時鐘幻影＋鋼珠騎士', badge: '極致穩健控分',
+      combos: [
+        { blade: 'knight-mail', ratchet: '7-60', bit: 'H' },
+        { blade: 'clock-mirage', ratchet: '9-65', bit: 'LO' },
+        { blade: 'wizard-rod', ratchet: '9-60', bit: 'B' }
+      ]
+    },
+    {
+      id: 'hyper-aggro', title: '⚡ 極限速攻三連陣', subtitle: '大刀＋橡膠龍＋紅暴龍（全場搶2~3分）', badge: '爽快爆發流派',
+      combos: [
+        { blade: 'dran-buster', ratchet: '1-60', bit: 'LF' },
+        { blade: 'impact-drake', ratchet: '7-60', bit: 'LR' },
+        { blade: 'tyranno-beat', ratchet: '5-60', bit: 'P' }
+      ]
+    },
+    {
+      id: 'dual-left-dragon', title: '🐉 雙左旋神龍控場陣', subtitle: '隕星龍騎士＋蒼穹龍騎士＋霜輝銀狼', badge: '雙逆旋戰術隊',
+      combos: [
+        { blade: 'meteor-dragoon', ratchet: '7-60', bit: 'L' },
+        { blade: 'cobalt-dragoon', ratchet: '5-60', bit: 'E' },
+        { blade: 'silver-wolf', ratchet: '9-60', bit: 'FB' }
+      ]
+    },
+    {
+      id: 'value-starter', title: '💎 新手高CP實戰陣', subtitle: '紅鳳凰＋魔導神杖＋霜輝銀狼（好買好湊）', badge: '新手入坑首選',
+      combos: [
+        { blade: 'phoenix-wing', ratchet: '3-60', bit: 'R' },
+        { blade: 'wizard-rod', ratchet: '9-60', bit: 'B' },
+        { blade: 'silver-wolf', ratchet: '3-80', bit: 'FB' }
       ]
     },
     {

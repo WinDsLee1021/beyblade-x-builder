@@ -15,7 +15,7 @@
   <link rel="apple-touch-icon" sizes="180x180" href="./assets/icons/apple-touch-icon.png" />
   <link rel="manifest" href="./manifest.json" />
 
-  <link rel="stylesheet" href="./styles.css?v=2" />
+  <link rel="stylesheet" href="./styles.css?v=3" />
 </head>
 <body>
   <div class="app-shell">
@@ -130,9 +130,28 @@
         <!-- Quick Jump Inside Stage 2 -->
         <div class="stage2-jump-bar">
           <span style="font-size:12px;font-weight:800;color:var(--text-light);">快速跳至：</span>
+          <button class="line-pill" data-action="scroll-to" data-target="archetypes-panel">🎯 本戰刃主流流派</button>
           <button id="jump-assist-btn" class="line-pill cx-pill hidden" data-action="scroll-to" data-target="cx-assist-section">✦ CX 輔助刃</button>
           <button class="line-pill" data-action="scroll-to" data-target="ratchet-panel">⚙ 固鎖 Ratchet</button>
           <button class="line-pill" data-action="scroll-to" data-target="bit-panel">🔩 軸心 Bit</button>
+        </div>
+
+        <!-- 3on3 Non-Duplicate Lock Status & Toggle -->
+        <div id="stage2-lock-banner" class="lock-banner"></div>
+        <div id="stage2-fallback-notice" class="fallback-notice hidden"></div>
+
+        <!-- Mainstream Build Archetypes for Selected Blade -->
+        <div id="archetypes-panel" class="panel-card">
+          <div class="panel-head">
+            <div>
+              <h2 class="panel-title">
+                <span class="step-tag">主流流派</span>
+                🎯 「<span id="archetypes-blade-name" style="color:var(--brand-dark);"></span>」熱門主流配置方式
+              </h2>
+              <p class="panel-sub">點擊任一主流流派一鍵套用；若流派中含其他順位已上場零件，系統將自動以第 2 合適零件遞補上場！</p>
+            </div>
+          </div>
+          <div id="archetypes-grid" class="archetypes-grid"></div>
         </div>
 
         <!-- CX Exclusive: Assist Blade Panel -->
@@ -316,7 +335,10 @@
               </h2>
               <p class="panel-sub">將上方配好的陀螺排入第 1～3 順位，並自動驗證官方 3on3「不得重複戰刃、輔助刃、固鎖與軸心」比賽規則。</p>
             </div>
-            <button class="btn-primary" data-action="auto-deck">🎲 智慧推薦無衝突 3on3</button>
+            <div style="display:flex;flex-wrap:wrap;gap:8px;">
+              <button class="btn-soft" data-action="optimize-deck-order">⚡ 依目前3顆戰刃智慧分配不重複零件</button>
+              <button class="btn-primary" data-action="auto-deck">🎲 隨機推薦無衝突 3on3</button>
+            </div>
           </div>
 
           <div class="assign-order-bar">
@@ -384,7 +406,7 @@
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script src="./data.js"></script>
-  <script src="./app.js"></script>
+  <script src="./data.js?v=3"></script>
+  <script src="./app.js?v=3"></script>
 </body>
 </html>

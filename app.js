@@ -1,8 +1,10 @@
-// BEYBLADE X 全系列陀螺推薦配置系統（優化版：三階段跳轉 + 瀏覽器返回鍵同步 + 階段二精選折疊與篩選 + 強健容錯）
+// BEYBLADE X 全系列陀螺推薦配置系統
+// 特色：三階段跳轉 + 24+ 主流流派 + 3on3 已上場零件自動鎖定並以第 2 合適零件遞補上場
 
 (function () {
-  const { TYPES, ASSISTS, BLADES, RATCHETS, BITS, META_COMBOS, DECK_PRESETS } = window.BEY_DATA;
+  const { TYPES, ASSISTS, BLADES, RATCHETS, BITS, BLADE_ARCHETYPES, META_COMBOS, DECK_PRESETS } = window.BEY_DATA;
   const STORAGE_KEY = 'beyblade_x_deck_v3';
+  const SLOT_SHORT = ['1st 先鋒', '2nd 中堅', '3rd 大將'];
 
   const defaultDeck = [
     { blade: 'shark-scale', ratchet: '3-60', bit: 'LR' },
@@ -24,6 +26,9 @@
     if (isCX(b)) {
       const a = ASSISTS.find(x => x.id === slot?.assist) || getAssist(b.stock?.assist || 'W');
       res.assist = a.id;
+    }
+    if (Array.isArray(slot?.fallbackNotes) && slot.fallbackNotes.length > 0) {
+      res.fallbackNotes = slot.fallbackNotes;
     }
     return res;
   }
@@ -52,14 +57,18 @@
     searchQuery: '',
     selectedBladeId: 'phoenix-wing',
     selectedAssistId: 'W',
-    selectedRatchetId: '3-60',
-    selectedBitId: 'R',
+    selectedRatchetId: '1-60',
+    selectedBitId: 'P',
+    // 3on3 防重複上場核心狀態（預設開啟：配置過的上場零件無法重複，自動遞補第2合適零件）
+    enforceNoDup: true,
+    editingDeckSlot: null, // 若正在編輯第 0/1/2 順位，則不鎖定該順位自己的零件
+    lastFallbackNotes: [],
     // Stage 2 UI refinements
     showAllAssists: false,
     showAllRatchets: false,
     showAllBits: false,
-    ratchetHeightFilter: 'all', // all | low | mid | high
-    bitTypeFilter: 'all',       // all | attack | stamina | defense | balance
+    ratchetHeightFilter: 'all',
+    bitTypeFilter: 'all',
     spinPreview: false,
     // Meta / Catalog
     catalogTab: 'blades',
@@ -86,6 +95,30 @@
   }
 
   // =========================================================================
+  // 3on3 已上場零件追蹤（防重複核心）
+  // =========================================================================
+
+  function getOccupiedParts(excludeSlotIdx = null) {
+    const occ = { blades: {}, assists: {}, ratchets: {}, bits: {} };
+    state.deck.forEach((slot, idx) => {
+      if (excludeSlotIdx !== null && idx === excludeSlotIdx) return;
+      const b = getBlade(slot.blade);
+      occ.blades[b.id] = idx;
+      if (isCX(b) && slot.assist) occ.assists[slot.assist] = idx;
+      if (slot.ratchet) occ.ratchets[slot.ratchet] = idx;
+      if (slot.bit) occ.bits[slot.bit] = idx;
+    });
+    return occ;
+  }
+
+  // 取得當前正在配置的戰刃應排除哪個順位（如果該戰刃本身已在隊伍中或正編輯該順位）
+  function getActiveExcludeSlot() {
+    if (state.editingDeckSlot !== null) return state.editingDeckSlot;
+    const foundIdx = state.deck.findIndex(d => d.blade === state.selectedBladeId);
+    return foundIdx >= 0 ? foundIdx : null;
+  }
+
+  // =========================================================================
   // SCORING ENGINE
   // =========================================================================
 
@@ -103,18 +136,14 @@
     else if (assist.bestFor.includes(blade.type)) score += 3;
 
     let reason = assist.desc;
-    if (blade.stock && blade.stock.assist === assist.id) {
-      reason = `【原裝輔助刃】${reason}`;
-    } else if (assist.id === 'W') {
-      reason = `【環境神輔助】${reason}`;
-    }
+    if (blade.stock && blade.stock.assist === assist.id) reason = `【原裝輔助刃】${reason}`;
+    else if (assist.id === 'W') reason = `【環境神輔助】${reason}`;
 
     score = Math.max(40, Math.min(99, score));
     const badge = score >= 93 ? { label: 'S+ 絕配', cls: 'badge-splus' }
       : score >= 82 ? { label: 'S 推薦', cls: 'badge-s' }
       : score >= 68 ? { label: 'A 可用', cls: 'badge-a' }
       : { label: 'B 偏門', cls: 'badge-b' };
-
     return { assist, score, reason, badge };
   }
 
@@ -158,7 +187,6 @@
       : score >= 82 ? { label: 'S 推薦', cls: 'badge-s' }
       : score >= 68 ? { label: 'A 可用', cls: 'badge-a' }
       : { label: 'B 偏門', cls: 'badge-b' };
-
     return { ratchet, score, reason, badge };
   }
 
@@ -201,8 +229,109 @@
       : score >= 82 ? { label: 'S 推薦', cls: 'badge-s' }
       : score >= 68 ? { label: 'A 可用', cls: 'badge-a' }
       : { label: 'B 偏門', cls: 'badge-b' };
-
     return { bit, score, reason, badge };
+  }
+
+  // =========================================================================
+  // 核心：依戰刃自動配裝，若首選已被佔用則自動順延遞補第 2 / 第 3 合適零件
+  // =========================================================================
+
+  function pickBestAvailableForBlade(blade, occ, desired = null) {
+    const notes = [];
+
+    // 1. CX Assist Blade
+    let assistId = null;
+    if (isCX(blade)) {
+      const rankedA = ASSISTS.map(a => scoreAssistForBlade(a, blade)).sort((x, y) => y.score - x.score);
+      if (desired?.assist && !(desired.assist in occ.assists)) {
+        assistId = desired.assist;
+      } else {
+        const pickedIdx = rankedA.findIndex(x => !(x.assist.id in occ.assists));
+        const picked = pickedIdx >= 0 ? rankedA[pickedIdx] : rankedA[0];
+        assistId = picked.assist.id;
+        if (desired?.assist && (desired.assist in occ.assists)) {
+          notes.push(`CX輔助刃「${desired.assist}」已由 ${SLOT_SHORT[occ.assists[desired.assist]]} 使用 ➔ 自動遞補為第 ${pickedIdx + 1} 合適「${assistId}」`);
+        } else if (pickedIdx > 0) {
+          const topId = rankedA[0].assist.id;
+          notes.push(`首選輔助刃「${topId}」已由 ${SLOT_SHORT[occ.assists[topId]]} 使用 ➔ 自動遞補為第 ${pickedIdx + 1} 合適「${assistId}」`);
+        }
+      }
+    }
+
+    // 2. Ratchet
+    const rankedR = RATCHETS.map(r => scoreRatchetForBlade(r, blade)).sort((x, y) => y.score - x.score);
+    let ratchetId = null;
+    if (desired?.ratchet && !(desired.ratchet in occ.ratchets)) {
+      ratchetId = desired.ratchet;
+    } else {
+      const pickedIdx = rankedR.findIndex(x => !(x.ratchet.id in occ.ratchets));
+      const picked = pickedIdx >= 0 ? rankedR[pickedIdx] : rankedR[0];
+      ratchetId = picked.ratchet.id;
+      if (desired?.ratchet && (desired.ratchet in occ.ratchets)) {
+        notes.push(`固鎖「${desired.ratchet}」已由 ${SLOT_SHORT[occ.ratchets[desired.ratchet]]} 使用 ➔ 自動遞補為第 ${pickedIdx + 1} 合適「${ratchetId}」`);
+      } else if (pickedIdx > 0) {
+        const topId = rankedR[0].ratchet.id;
+        notes.push(`首選固鎖「${topId}」已由 ${SLOT_SHORT[occ.ratchets[topId]]} 使用 ➔ 自動遞補為第 ${pickedIdx + 1} 合適「${ratchetId}」`);
+      }
+    }
+    const ratchetObj = getRatchet(ratchetId);
+
+    // 3. Bit
+    const rankedB = BITS.map(b => scoreBitForCombo(b, blade, ratchetObj)).sort((x, y) => y.score - x.score);
+    let bitId = null;
+    if (desired?.bit && !(desired.bit in occ.bits)) {
+      bitId = desired.bit;
+    } else {
+      const pickedIdx = rankedB.findIndex(x => !(x.bit.id in occ.bits));
+      const picked = pickedIdx >= 0 ? rankedB[pickedIdx] : rankedB[0];
+      bitId = picked.bit.id;
+      if (desired?.bit && (desired.bit in occ.bits)) {
+        notes.push(`軸心「${desired.bit}」已由 ${SLOT_SHORT[occ.bits[desired.bit]]} 使用 ➔ 自動遞補為第 ${pickedIdx + 1} 合適「${getBit(bitId).name}」`);
+      } else if (pickedIdx > 0) {
+        const topId = rankedB[0].bit.id;
+        notes.push(`首選軸心「${topId}」已由 ${SLOT_SHORT[occ.bits[topId]]} 使用 ➔ 自動遞補為第 ${pickedIdx + 1} 合適「${getBit(bitId).name}」`);
+      }
+    }
+
+    return { assistId, ratchetId, bitId, notes };
+  }
+
+  // 取得任一戰刃的多套主流配置流派（專屬設定優先，其餘自動生成 3 套實戰流派）
+  function getArchetypesForBlade(blade) {
+    if (BLADE_ARCHETYPES && BLADE_ARCHETYPES[blade.id]) {
+      return BLADE_ARCHETYPES[blade.id];
+    }
+    const rList = RATCHETS.map(r => scoreRatchetForBlade(r, blade)).sort((a, b) => b.score - a.score);
+    const aList = isCX(blade) ? ASSISTS.map(a => scoreAssistForBlade(a, blade)).sort((a, b) => b.score - a.score) : [];
+    const bList1 = BITS.map(b => scoreBitForCombo(b, blade, rList[0].ratchet)).sort((a, b) => b.score - a.score);
+    const bList2 = BITS.map(b => scoreBitForCombo(b, blade, rList[1].ratchet)).sort((a, b) => b.score - a.score);
+
+    const safeBit = BITS.find(b => b.id === 'H') || bList1[2].bit;
+    const safeR = RATCHETS.find(r => r.id === '9-60') || rList[2].ratchet;
+
+    return [
+      {
+        title: '🏆 首選王道主流',
+        assist: isCX(blade) ? aList[0].assist.id : null,
+        ratchet: rList[0].ratchet.id,
+        bit: bList1[0].bit.id,
+        desc: `最契合 ${blade.name} 特性的第一順位配置，發揮最大實戰上限。`
+      },
+      {
+        title: '⚡ 次選替代強攻／續航流',
+        assist: isCX(blade) ? (aList[1]?.assist.id || aList[0].assist.id) : null,
+        ratchet: rList[1].ratchet.id,
+        bit: (bList2.find(x => x.bit.id !== bList1[0].bit.id) || bList2[1]).bit.id,
+        desc: '完全錯開首選零件的第二推薦方案，最適合 3on3 避重上場。'
+      },
+      {
+        title: '🛡️ 防爆穩健容錯流',
+        assist: isCX(blade) ? (ASSISTS.some(a => a.id === 'W') ? 'W' : aList[0].assist.id) : null,
+        ratchet: safeR.id,
+        bit: safeBit.id,
+        desc: '搭配 9-60 與高防爆粗軸頸六角軸，大幅降低被強攻爆裂的風險。'
+      }
+    ];
   }
 
   function computeComboStats(blade, assist, ratchet, bit) {
@@ -257,7 +386,7 @@
   function updateDynamicCounts() {
     const totalParts = BLADES.length + ASSISTS.length + RATCHETS.length + BITS.length;
     const sub = document.getElementById('header-part-summary');
-    if (sub) sub.textContent = `${totalParts} 款實物零件圖・選戰刃自動跳轉固鎖與軸心・配置介紹與 3on3 戰鬥順序`;
+    if (sub) sub.textContent = `${totalParts} 款實物零件圖・24+ 主流流派・已上場零件防重複並自動遞補第 2 合適零件`;
     const catTitle = document.getElementById('catalog-title');
     if (catTitle) catTitle.textContent = `📖 全系列零件實物圖鑑（共 ${totalParts} 件）`;
   }
@@ -279,13 +408,13 @@
       el.classList.remove('active', 'done');
       if (state.stage === num) el.classList.add('active');
       else if (state.stage > num) el.classList.add('done');
-
       document.getElementById(`stage-${num}`).classList.toggle('hidden', state.stage !== num);
     });
   }
 
   function renderStage1() {
     const typeInfo = TYPES[state.selectedType] || TYPES.all;
+    const occAll = getOccupiedParts(null);
     const typeOrder = ['all', 'attack', 'stamina', 'defense', 'balance'];
     document.getElementById('category-buttons').innerHTML = typeOrder.map(tid => {
       const t = TYPES[tid];
@@ -301,7 +430,6 @@
       `;
     }).join('');
 
-    // Dynamic line pills with live counts for current type
     const lineDefs = [
       { id: 'all', label: '全部系列', cls: '' },
       { id: 'BX', label: 'BX 基礎', cls: '' },
@@ -318,9 +446,9 @@
     }).join('');
 
     const lineStrategyNotes = {
-      CX: '<strong>CX 客製系列（Custom Line）：</strong>上蓋可拆換「鎖定晶片＋主戰刃＋輔助刃」，點選下方任一 CX 戰刃後，步驟二會自動展開 <strong>12 款 CX 輔助刃</strong>供自由混搭增重！',
+      CX: '<strong>CX 客製系列（Custom Line）：</strong>上蓋可拆換「鎖定晶片＋主戰刃＋輔助刃」，點選下方任一 CX 戰刃後，步驟二會自動展開 <strong>12 款 CX 輔助刃</strong>並自動避開已上場重複零件！',
       XOVER: '<strong>X-Over 經典復刻系列：</strong>將無印爆旋、鋼鐵戰魂、爆裂世代歷代人氣神機以 X 世代規格重生！點選任一復刻戰刃即可配裝與編排經典夢幻隊。',
-      UX: '<strong>UX 獨特系列（Unique Line）：</strong>採用樹脂發射卡榫、將金屬大幅集中於外緣以強化遠心力與特殊機構（如自由旋轉外環、吸震鋼珠、橡膠接觸面）。',
+      UX: '<strong>UX 獨特系列（Unique Line）：</strong>採用樹脂發射卡榫、將金屬大幅集中於外緣以強化遠心力與特殊機構（自由旋轉外環、吸震鋼珠、橡膠接觸面）。',
       BX: '<strong>BX 基礎系列（Basic Line）：</strong>戰鬥陀螺 X 經典標準金屬戰刃線，均衡紮實且包含多款環境常青主力（紅鳳凰、左旋青龍、紅暴龍等）。'
     };
     document.getElementById('type-strategy-banner').innerHTML =
@@ -347,38 +475,41 @@
         </div>
       `;
     } else {
-      document.getElementById('blade-grid').innerHTML = filteredBlades.map(b => `
-        <button class="part-card ${b.line === 'CX' ? 'cx-card' : ''} ${b.id === state.selectedBladeId ? 'selected' : ''}" data-action="pick-blade-next" data-id="${b.id}">
-          <div class="part-card-top">
-            <div class="part-img-frame">${safeImg(b.img, b.name)}</div>
-            <div class="part-meta">
-              <div class="part-meta-top">
-                <span class="part-code">${b.code}</span>
-                <div style="display:flex;gap:4px;align-items:center;">
-                  ${lineBadgeHTML(b.line)}
-                  <span class="badge ${b.tier === 'S+' ? 'badge-splus' : b.tier === 'S' ? 'badge-s' : 'badge-a'}">${b.tier}</span>
+      document.getElementById('blade-grid').innerHTML = filteredBlades.map(b => {
+        const inDeckIdx = occAll.blades[b.id];
+        return `
+          <button class="part-card ${b.line === 'CX' ? 'cx-card' : ''} ${b.id === state.selectedBladeId ? 'selected' : ''}" data-action="pick-blade-next" data-id="${b.id}">
+            <div class="part-card-top">
+              <div class="part-img-frame">${safeImg(b.img, b.name)}</div>
+              <div class="part-meta">
+                <div class="part-meta-top">
+                  <span class="part-code">${b.code}</span>
+                  <div style="display:flex;gap:4px;align-items:center;flex-wrap:wrap;justify-content:flex-end;">
+                    ${inDeckIdx !== undefined ? `<span class="badge badge-in-deck">🏆 已上場 ${SLOT_SHORT[inDeckIdx].split(' ')[0]}</span>` : ''}
+                    ${lineBadgeHTML(b.line)}
+                    <span class="badge ${b.tier === 'S+' ? 'badge-splus' : b.tier === 'S' ? 'badge-s' : 'badge-a'}">${b.tier}</span>
+                  </div>
+                </div>
+                <div class="part-name">${b.name}${b.aka ? ` <span class="aka-tag">${b.aka.split(' / ')[0]}</span>` : ''}</div>
+                <div class="part-specs">
+                  ${TYPES[b.type].icon} ${TYPES[b.type].name} • ${b.weight}g • <span class="${b.spin === 'L' ? 'spin-left' : ''}">${b.spin === 'L' ? '↺左旋' : '↻右旋'}</span>
                 </div>
               </div>
-              <div class="part-name">${b.name}${b.aka ? ` <span class="aka-tag">${b.aka.split(' / ')[0]}</span>` : ''}</div>
-              <div class="part-specs">
-                ${TYPES[b.type].icon} ${TYPES[b.type].name} • ${b.weight}g • <span class="${b.spin === 'L' ? 'spin-left' : ''}">${b.spin === 'L' ? '↺左旋' : '↻右旋'}</span>
-              </div>
             </div>
-          </div>
-          <div class="feature-chips">
-            ${b.features.slice(0, 3).map(f => `<span class="feature-chip">${f}</span>`).join('')}
-          </div>
-          <p class="part-desc">${b.desc}</p>
-          <div class="card-cta-hint">
-            <span>原裝：${b.stock.assist ? b.stock.assist + ' ' : ''}${b.stock.ratchet} ${b.stock.bit}</span>
-            <span>配固鎖與軸心 ➔</span>
-          </div>
-        </button>
-      `).join('');
+            <div class="feature-chips">
+              ${b.features.slice(0, 3).map(f => `<span class="feature-chip">${f}</span>`).join('')}
+            </div>
+            <p class="part-desc">${b.desc}</p>
+            <div class="card-cta-hint">
+              <span>原裝：${b.stock.assist ? b.stock.assist + ' ' : ''}${b.stock.ratchet} ${b.stock.bit}</span>
+              <span>${inDeckIdx !== undefined ? '調整此上場配置 ➔' : '配固鎖與軸心 ➔'}</span>
+            </div>
+          </button>
+        `;
+      }).join('');
     }
   }
 
-  // Helper: slice top N while ensuring currently selected item is always included
   function sliceWithSelected(list, selectedId, getIdFn, showAll, limit = 6) {
     if (showAll || list.length <= limit) return { visible: list, hiddenCount: 0 };
     const top = list.slice(0, limit);
@@ -397,13 +528,82 @@
     const bladeType = TYPES[blade.type];
     const calc = computeComboStats(blade, assist, ratchet, bit);
 
-    // Top Active Blade Banner (clean innerHTML, zero outerHTML mutation!)
+    const excludeSlot = getActiveExcludeSlot();
+    const occ = state.enforceNoDup ? getOccupiedParts(excludeSlot) : { blades: {}, assists: {}, ratchets: {}, bits: {} };
+
+    // Top Active Blade Banner
     document.getElementById('stage2-blade-thumb').innerHTML = safeImg(blade.img, blade.name);
     document.getElementById('stage2-blade-code').textContent = blade.code;
     document.getElementById('stage2-blade-line-host').innerHTML = lineBadgeHTML(blade.line);
     document.getElementById('stage2-blade-type-badge').textContent = `${bladeType.icon} ${bladeType.name}`;
-    document.getElementById('stage2-blade-name').innerHTML = `${blade.name}${blade.aka ? ` <span class="aka-tag">${blade.aka}</span>` : ''}`;
+    document.getElementById('stage2-blade-name').innerHTML = `${blade.name}${blade.aka ? ` <span class="aka-tag">${blade.aka}</span>` : ''}${excludeSlot !== null ? ` <span class="badge badge-in-deck">編輯 ${SLOT_SHORT[excludeSlot]}</span>` : ''}`;
     document.getElementById('stage2-blade-sub').textContent = `戰刃重量 ${blade.weight}g • ${blade.spin === 'L' ? '↺ 左迴旋' : '↻ 右迴旋'} • 原裝 ${blade.stock.assist ? blade.stock.assist + ' ' : ''}${blade.stock.ratchet} ${blade.stock.bit}`;
+
+    // 3on3 Lock Status Banner
+    const usedRList = Object.keys(occ.ratchets).map(k => `${k}(${SLOT_SHORT[occ.ratchets[k]].split(' ')[0]})`);
+    const usedBList = Object.keys(occ.bits).map(k => `${k}(${SLOT_SHORT[occ.bits[k]].split(' ')[0]})`);
+    const usedAList = Object.keys(occ.assists).map(k => `${k}(${SLOT_SHORT[occ.assists[k]].split(' ')[0]})`);
+    const lockBanner = document.getElementById('stage2-lock-banner');
+    if (state.enforceNoDup) {
+      lockBanner.style.background = '#fffbeb';
+      lockBanner.style.borderColor = '#fcd34d';
+      lockBanner.innerHTML = `
+        <div style="min-width:0;flex:1;">
+          <div style="font-weight:900;color:#92400e;">🔒 3on3 防重複上場模式：已開啟（已配置上場零件自動鎖定，改以第 2 合適零件上場）</div>
+          <div style="font-size:12px;color:#78350f;margin-top:2px;">
+            已佔用零件：${usedAList.length ? `輔助[${usedAList.join('、')}] ｜ ` : ''}固鎖[${usedRList.join('、') || '無'}] ｜ 軸心[${usedBList.join('、') || '無'}]
+          </div>
+        </div>
+        <button class="btn-outline" style="font-size:12px;padding:6px 11px;" data-action="toggle-nodup">🔓 切換為自由單顆配裝</button>
+      `;
+    } else {
+      lockBanner.style.background = '#f8fafc';
+      lockBanner.style.borderColor = '#cbd5e1';
+      lockBanner.innerHTML = `
+        <div style="min-width:0;flex:1;">
+          <div style="font-weight:900;color:#334155;">🔓 自由單顆配裝模式（不限制 3on3 重複零件，但排入戰鬥順序時仍會自動避重遞補）</div>
+        </div>
+        <button class="btn-soft" style="font-size:12px;padding:6px 11px;" data-action="toggle-nodup">🔒 開啟 3on3 防重複鎖定</button>
+      `;
+    }
+
+    // Fallback substitution banner if auto-fallback happened
+    const fbEl = document.getElementById('stage2-fallback-notice');
+    if (state.enforceNoDup && state.lastFallbackNotes.length > 0) {
+      fbEl.classList.remove('hidden');
+      fbEl.innerHTML = `<strong>🔁 已自動避開重複上場零件並遞補次佳方案：</strong><br/>${state.lastFallbackNotes.map(n => `• ${n}`).join('<br/>')}`;
+    } else {
+      fbEl.classList.add('hidden');
+    }
+
+    // Mainstream Archetypes Panel for this Blade
+    document.getElementById('archetypes-blade-name').textContent = blade.name;
+    const archetypes = getArchetypesForBlade(blade);
+    document.getElementById('archetypes-grid').innerHTML = archetypes.map((arc, idx) => {
+      const aObj = isCX(blade) && arc.assist ? getAssist(arc.assist) : null;
+      const rObj = getRatchet(arc.ratchet);
+      const bObj = getBit(arc.bit);
+      const hasDup = state.enforceNoDup && (
+        (aObj && (aObj.id in occ.assists)) ||
+        (rObj.id in occ.ratchets) ||
+        (bObj.id in occ.bits)
+      );
+      return `
+        <button class="archetype-card" data-action="apply-archetype" data-idx="${idx}">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
+            <span style="font-size:13.5px;font-weight:900;color:var(--text);">${arc.title}</span>
+            ${hasDup ? '<span class="badge badge-fallback">自動遞補可用件</span>' : '<span class="badge badge-splus">可直接上場</span>'}
+          </div>
+          <div class="archetype-thumbs">
+            ${aObj ? safeImg(aObj.img, aObj.name) : ''}
+            ${safeImg(rObj.img, rObj.name)}
+            ${safeImg(bObj.img, bObj.name)}
+            <span style="font-size:12.5px;font-weight:800;color:var(--brand-dark);margin-left:4px;">${aObj ? aObj.id + ' ' : ''}${rObj.name} ${bObj.id}</span>
+          </div>
+          <div style="font-size:12px;color:var(--text-muted);line-height:1.4;">${arc.desc}</div>
+        </button>
+      `;
+    }).join('');
 
     // CX Assist Blades Section
     const cxSec = document.getElementById('cx-assist-section');
@@ -417,20 +617,27 @@
       document.getElementById('assist-grid').innerHTML = visA.map(item => {
         const rank = allAssists.indexOf(item) + 1;
         const a = item.assist;
+        const lockedBy = occ.assists[a.id];
+        const isLocked = lockedBy !== undefined;
         return `
-          <button class="part-card cx-card ${a.id === state.selectedAssistId ? 'selected' : ''}" data-action="select-assist" data-id="${a.id}">
+          <button class="part-card cx-card ${a.id === state.selectedAssistId ? 'selected' : ''} ${isLocked ? 'locked' : ''}"
+                  data-action="select-assist" data-id="${a.id}" ${isLocked ? 'disabled' : ''}>
             <div class="part-card-top">
               <div class="part-img-frame">${safeImg(a.img, a.name)}</div>
               <div class="part-meta">
                 <div class="part-meta-top">
                   <span class="part-code">#${rank} 推薦</span>
-                  <span class="badge ${item.badge.cls}">${item.badge.label}</span>
+                  ${isLocked
+                    ? `<span class="badge badge-lock">🔒 ${SLOT_SHORT[lockedBy].split(' ')[0]} 已用</span>`
+                    : (a.id === state.selectedAssistId && rank > 1 && (allAssists[0].assist.id in occ.assists)
+                      ? `<span class="badge badge-fallback">★ 第 ${rank} 合適遞補</span>`
+                      : `<span class="badge ${item.badge.cls}">${item.badge.label}</span>`)}
                 </div>
                 <div class="part-name">${a.name}</div>
                 <div class="part-specs">${a.weight}g • ${a.tag}</div>
               </div>
             </div>
-            <p class="part-desc">${item.reason}</p>
+            <p class="part-desc">${isLocked ? `此輔助刃已配置於 ${SLOT_SHORT[lockedBy]}，3on3 無法重複上場。` : item.reason}</p>
           </button>
         `;
       }).join('');
@@ -469,20 +676,27 @@
     document.getElementById('ratchet-grid').innerHTML = visR.map(item => {
       const rank = allScoredRatchets.indexOf(item) + 1;
       const r = item.ratchet;
+      const lockedBy = occ.ratchets[r.id];
+      const isLocked = lockedBy !== undefined;
       return `
-        <button class="part-card ${r.id === state.selectedRatchetId ? 'selected' : ''}" data-action="select-ratchet" data-id="${r.id}">
+        <button class="part-card ${r.id === state.selectedRatchetId ? 'selected' : ''} ${isLocked ? 'locked' : ''}"
+                data-action="select-ratchet" data-id="${r.id}" ${isLocked ? 'disabled' : ''}>
           <div class="part-card-top">
             <div class="part-img-frame">${safeImg(r.img, r.name)}</div>
             <div class="part-meta">
               <div class="part-meta-top">
                 <span class="part-code">#${rank} 推薦</span>
-                <span class="badge ${item.badge.cls}">${item.badge.label}</span>
+                ${isLocked
+                  ? `<span class="badge badge-lock">🔒 ${SLOT_SHORT[lockedBy].split(' ')[0]} 已用</span>`
+                  : (r.id === state.selectedRatchetId && rank > 1 && (allScoredRatchets[0].ratchet.id in occ.ratchets)
+                    ? `<span class="badge badge-fallback">★ 第 ${rank} 合適遞補</span>`
+                    : `<span class="badge ${item.badge.cls}">${item.badge.label}</span>`)}
               </div>
               <div class="part-name">${r.name} <span style="font-size:12px;font-weight:600;color:#64748b;">${r.tag}</span></div>
               <div class="part-specs">${r.weight}g • ${r.blades}凸刃 • ${(r.height / 10).toFixed(1)}mm</div>
             </div>
           </div>
-          <p class="part-desc">${item.reason}</p>
+          <p class="part-desc">${isLocked ? `此固鎖已配置於 ${SLOT_SHORT[lockedBy]}，3on3 無法重複上場。` : item.reason}</p>
         </button>
       `;
     }).join('');
@@ -512,14 +726,21 @@
     document.getElementById('bit-grid').innerHTML = visB.map(item => {
       const rank = allScoredBits.indexOf(item) + 1;
       const b = item.bit;
+      const lockedBy = occ.bits[b.id];
+      const isLocked = lockedBy !== undefined;
       return `
-        <button class="part-card ${b.id === state.selectedBitId ? 'selected' : ''}" data-action="select-bit" data-id="${b.id}">
+        <button class="part-card ${b.id === state.selectedBitId ? 'selected' : ''} ${isLocked ? 'locked' : ''}"
+                data-action="select-bit" data-id="${b.id}" ${isLocked ? 'disabled' : ''}>
           <div class="part-card-top">
             <div class="part-img-frame">${safeImg(b.img, b.name)}</div>
             <div class="part-meta">
               <div class="part-meta-top">
                 <span class="part-code">#${rank} 推薦</span>
-                <span class="badge ${item.badge.cls}">${item.badge.label}</span>
+                ${isLocked
+                  ? `<span class="badge badge-lock">🔒 ${SLOT_SHORT[lockedBy].split(' ')[0]} 已用</span>`
+                  : (b.id === state.selectedBitId && rank > 1 && (allScoredBits[0].bit.id in occ.bits)
+                    ? `<span class="badge badge-fallback">★ 第 ${rank} 合適遞補</span>`
+                    : `<span class="badge ${item.badge.cls}">${item.badge.label}</span>`)}
               </div>
               <div class="part-name">${b.name}</div>
               <div class="part-specs">
@@ -527,7 +748,7 @@
               </div>
             </div>
           </div>
-          <p class="part-desc">${item.reason}</p>
+          <p class="part-desc">${isLocked ? `此軸心已配置於 ${SLOT_SHORT[lockedBy]}，3on3 無法重複上場。` : item.reason}</p>
         </button>
       `;
     }).join('');
@@ -665,7 +886,7 @@
           <span style="font-size:22px;">✅</span>
           <div>
             <div style="font-size:14px;font-weight:900;color:#047857;">符合官方 3on3 比賽無重複零件規則！</div>
-            <div style="font-size:12px;color:#475569;">三顆上場陀螺的戰刃、CX 輔助刃、固鎖與軸心皆完全獨立，可直接照順序出賽。</div>
+            <div style="font-size:12px;color:#475569;">三顆上場陀螺的戰刃、CX 輔助刃、固鎖與軸心皆完全獨立，重複零件已自動由第 2 合適零件遞補。</div>
           </div>
         </div>
         <div class="mini-pill" style="padding:6px 12px;font-family:monospace;">隊伍平均契合度：${avgSyn} / 100</div>
@@ -686,11 +907,11 @@
             <div style="font-size:12px;color:#7f1d1d;">${msgs.join(' ｜ ')}</div>
           </div>
         </div>
-        <button class="btn-primary" style="background:#dc2626;border-color:#dc2626;" data-action="fix-conflicts">🔧 一鍵自動替換衝突零件</button>
+        <button class="btn-primary" style="background:#dc2626;border-color:#dc2626;" data-action="fix-conflicts">🔧 自動改以第 2 合適零件遞補</button>
       `;
     }
 
-    const roles = ['🥇 1st 先鋒（開場搶分／試探）', '🥈 2nd 中堅（穩局／壓制）', '🥉 3rd 大將（收官／王牌反殺）'];
+    const roles = ['🥇 1st 先鋒（優先配首選零件）', '🥈 2nd 中堅（衝突自動遞補次佳）', '🥉 3rd 大將（依剩餘最佳遞補）'];
     document.getElementById('deck-slots-grid').innerHTML = state.deck.map((slot, idx) => {
       const blade = getBlade(slot.blade);
       const assist = isCX(blade) ? getAssist(slot.assist || blade.stock?.assist || 'W') : null;
@@ -698,19 +919,24 @@
       const bit = getBit(slot.bit);
       const calc = computeComboStats(blade, assist, ratchet, bit);
       const typeInfo = TYPES[blade.type];
+
+      // Compute suitability rank of each assigned part for this blade
+      const rRank = RATCHETS.map(r => scoreRatchetForBlade(r, blade)).sort((a, b) => b.score - a.score).findIndex(x => x.ratchet.id === ratchet.id) + 1;
+      const bRank = BITS.map(b => scoreBitForCombo(b, blade, ratchet)).sort((a, b) => b.score - a.score).findIndex(x => x.bit.id === bit.id) + 1;
+
       return `
         <div class="deck-slot-card">
           <div>
             <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding-bottom:10px;border-bottom:1px solid var(--border);margin-bottom:10px;">
-              <span style="font-size:13px;font-weight:900;color:var(--brand-dark);">${roles[idx]}</span>
+              <span style="font-size:12.5px;font-weight:900;color:var(--brand-dark);">${roles[idx]}</span>
               <span class="badge ${calc.tierCls}">${calc.tier}</span>
             </div>
 
             <div class="deck-visual-strip">
               <div class="deck-part-col">${safeImg(blade.img, blade.name)}<span>${blade.name}</span></div>
               ${assist ? `<div class="deck-part-col">${safeImg(assist.img, assist.name)}<span style="color:var(--cx);">輔助 ${assist.id}</span></div>` : ''}
-              <div class="deck-part-col">${safeImg(ratchet.img, ratchet.name)}<span>${ratchet.name}</span></div>
-              <div class="deck-part-col">${safeImg(bit.img, bit.name)}<span>${bit.id}</span></div>
+              <div class="deck-part-col">${safeImg(ratchet.img, ratchet.name)}<span>${ratchet.name}${rRank > 1 ? ` (#${rRank})` : ''}</span></div>
+              <div class="deck-part-col">${safeImg(bit.img, bit.name)}<span>${bit.id}${bRank > 1 ? ` (#${bRank})` : ''}</span></div>
             </div>
 
             <div style="display:flex;align-items:center;justify-content:space-between;margin-top:10px;font-size:12px;">
@@ -720,6 +946,10 @@
               </div>
               <span style="color:#475569;">總重 <strong style="color:#0f172a;">${calc.weight}g</strong></span>
             </div>
+
+            ${slot.fallbackNotes && slot.fallbackNotes.length > 0
+              ? `<div class="slot-fallback-note">🔁 ${slot.fallbackNotes.join('<br/>🔁 ')}</div>`
+              : ''}
 
             <div class="spec-trio" style="margin-top:10px;padding-top:10px;">
               <div class="spec-cell"><div class="spec-cell-label">攻 / 衝</div><div class="spec-cell-val" style="color:#dc2626;">${calc.stats.atk}/${calc.stats.dash}</div></div>
@@ -798,7 +1028,7 @@
             <p style="font-size:12.5px;color:#475569;margin:6px 0 0;">${m.note}</p>
           </div>
           <button class="btn-soft" style="width:100%;" data-action="load-meta" data-blade="${m.blade}" data-assist="${assist ? assist.id : ''}" data-ratchet="${m.ratchet}" data-bit="${m.bit}">
-            直接查看配置介紹與排入戰鬥順序 ➔
+            套用此主流配置（自動避重）➔
           </button>
         </div>
       `;
@@ -917,14 +1147,125 @@
   }
 
   // =========================================================================
-  // NAVIGATION & BROWSER BACK-BUTTON SYNC
+  // SMART DECK OPERATIONS (NON-DUPLICATE AUTO-FALLBACK)
+  // =========================================================================
+
+  function applyBestForBlade(bladeId, desired = null, explicitExcludeSlot = undefined) {
+    const blade = getBlade(bladeId);
+    state.selectedBladeId = blade.id;
+    if (explicitExcludeSlot !== undefined) {
+      state.editingDeckSlot = explicitExcludeSlot;
+    } else {
+      const idxInDeck = state.deck.findIndex(d => d.blade === blade.id);
+      state.editingDeckSlot = idxInDeck >= 0 ? idxInDeck : null;
+    }
+
+    const occ = state.enforceNoDup ? getOccupiedParts(state.editingDeckSlot) : { blades: {}, assists: {}, ratchets: {}, bits: {} };
+    const picked = pickBestAvailableForBlade(blade, occ, desired);
+
+    if (isCX(blade) && picked.assistId) state.selectedAssistId = picked.assistId;
+    state.selectedRatchetId = picked.ratchetId;
+    state.selectedBitId = picked.bitId;
+    state.lastFallbackNotes = picked.notes;
+
+    state.showAllAssists = false;
+    state.showAllRatchets = false;
+    state.showAllBits = false;
+    state.ratchetHeightFilter = 'all';
+    state.bitTypeFilter = 'all';
+  }
+
+  // 依目前 3 顆戰刃的 1st -> 2nd -> 3rd 順序，嚴格分配不重複零件（衝突自動遞補第 2 合適零件）
+  function optimizeDeckByOrder() {
+    const occ = { blades: {}, assists: {}, ratchets: {}, bits: {} };
+    let totalFallbacks = 0;
+
+    state.deck = state.deck.map((slot, idx) => {
+      let bId = slot.blade;
+      if (bId in occ.blades) {
+        const altB = BLADES.find(b => !(b.id in occ.blades)) || BLADES[0];
+        bId = altB.id;
+      }
+      const blade = getBlade(bId);
+      occ.blades[bId] = idx;
+
+      const picked = pickBestAvailableForBlade(blade, occ, null);
+      if (isCX(blade) && picked.assistId) occ.assists[picked.assistId] = idx;
+      occ.ratchets[picked.ratchetId] = idx;
+      occ.bits[picked.bitId] = idx;
+      if (picked.notes.length > 0) totalFallbacks++;
+
+      return {
+        blade: bId,
+        ...(isCX(blade) && picked.assistId ? { assist: picked.assistId } : {}),
+        ratchet: picked.ratchetId,
+        bit: picked.bitId,
+        fallbackNotes: picked.notes
+      };
+    });
+
+    saveDeck();
+    renderDeckSection();
+    showToast(totalFallbacks > 0
+      ? '已依 1st ➔ 2nd ➔ 3rd 順序智慧配裝，並將重複零件自動遞補為第 2 合適零件！'
+      : '已依 1st ➔ 2nd ➔ 3rd 順序分配最佳無重複零件！');
+  }
+
+  // 排入特定順位時，若與另外兩個順位撞零件，直接自動遞補第 2 合適零件保證 100% 無重複上場！
+  function assignCurrentComboToSlot(slotIdx) {
+    const blade = getBlade(state.selectedBladeId);
+    const otherOcc = getOccupiedParts(slotIdx);
+
+    // 若同一顆戰刃原本在別的順位，先互換把原戰刃移走或自動替換原順位戰刃
+    if (blade.id in otherOcc.blades) {
+      const oldSlotIdx = otherOcc.blades[blade.id];
+      const temp = state.deck[slotIdx];
+      state.deck[slotIdx] = state.deck[oldSlotIdx];
+      state.deck[oldSlotIdx] = temp;
+      // Refresh otherOcc after swap
+    }
+
+    const occNow = getOccupiedParts(slotIdx);
+    const desired = {
+      assist: isCX(blade) ? state.selectedAssistId : null,
+      ratchet: state.selectedRatchetId,
+      bit: state.selectedBitId
+    };
+    const picked = pickBestAvailableForBlade(blade, occNow, desired);
+
+    state.deck[slotIdx] = {
+      blade: blade.id,
+      ...(isCX(blade) && picked.assistId ? { assist: picked.assistId } : {}),
+      ratchet: picked.ratchetId,
+      bit: picked.bitId,
+      fallbackNotes: picked.notes
+    };
+
+    // Sync active builder to the resolved non-duplicate combo
+    if (isCX(blade) && picked.assistId) state.selectedAssistId = picked.assistId;
+    state.selectedRatchetId = picked.ratchetId;
+    state.selectedBitId = picked.bitId;
+    state.editingDeckSlot = slotIdx;
+    state.lastFallbackNotes = picked.notes;
+
+    saveDeck();
+    renderStage3();
+
+    const finalName = formatComboName(blade, isCX(blade) ? getAssist(picked.assistId) : null, getRatchet(picked.ratchetId), getBit(picked.bitId));
+    if (picked.notes.length > 0) {
+      showToast(`已排入 ${SLOT_SHORT[slotIdx]}（自動避重遞補為「${finalName}」）`);
+    } else {
+      showToast(`已將「${finalName}」排入 ${SLOT_SHORT[slotIdx]}！`);
+    }
+  }
+
+  // =========================================================================
+  // NAVIGATION & EVENTS
   // =========================================================================
 
   function pushHash(hash) {
     try {
-      if (window.location.hash !== hash) {
-        window.history.pushState(null, '', hash);
-      }
+      if (window.location.hash !== hash) window.history.pushState(null, '', hash);
     } catch (_) {}
   }
 
@@ -938,36 +1279,11 @@
 
   window.addEventListener('hashchange', () => {
     const h = window.location.hash;
-    if (h === '#meta') {
-      state.activeTab = 'meta';
-      renderAll();
-    } else if (h === '#stage-2') {
-      goToStage(2, true, false);
-    } else if (h === '#stage-3') {
-      goToStage(3, true, false);
-    } else {
-      goToStage(1, true, false);
-    }
+    if (h === '#meta') { state.activeTab = 'meta'; renderAll(); }
+    else if (h === '#stage-2') goToStage(2, true, false);
+    else if (h === '#stage-3') goToStage(3, true, false);
+    else goToStage(1, true, false);
   });
-
-  function applyBestForBlade(bladeId) {
-    const blade = getBlade(bladeId);
-    state.selectedBladeId = blade.id;
-    if (isCX(blade)) {
-      const bestA = ASSISTS.map(a => scoreAssistForBlade(a, blade)).sort((x, y) => y.score - x.score)[0].assist;
-      state.selectedAssistId = bestA.id;
-    }
-    const bestR = RATCHETS.map(r => scoreRatchetForBlade(r, blade)).sort((a, b) => b.score - a.score)[0].ratchet;
-    state.selectedRatchetId = bestR.id;
-    const bestB = BITS.map(b => scoreBitForCombo(b, blade, bestR)).sort((a, b) => b.score - a.score)[0].bit;
-    state.selectedBitId = bestB.id;
-    // Reset Stage 2 collapse & sub-filters for a clean fresh view
-    state.showAllAssists = false;
-    state.showAllRatchets = false;
-    state.showAllBits = false;
-    state.ratchetHeightFilter = 'all';
-    state.bitTypeFilter = 'all';
-  }
 
   let toastTimer = null;
   function showToast(msg) {
@@ -975,10 +1291,9 @@
     el.textContent = msg;
     el.classList.add('show');
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => el.classList.remove('show'), 2500);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 2800);
   }
 
-  // Live search inputs
   document.getElementById('blade-search')?.addEventListener('input', (e) => {
     state.searchQuery = e.target.value;
     renderStage1();
@@ -988,10 +1303,9 @@
     renderFullCatalog();
   });
 
-  // Delegated click handler
   document.addEventListener('click', (e) => {
     const btn = e.target.closest('[data-action]');
-    if (!btn) return;
+    if (!btn || btn.disabled) return;
     const action = btn.dataset.action;
 
     if (action === 'switch-tab') {
@@ -1010,29 +1324,66 @@
       state.selectedLine = btn.dataset.line;
       renderStage1();
     } else if (action === 'reset-stage1-filters') {
-      state.selectedType = 'all';
-      state.selectedLine = 'all';
-      state.searchQuery = '';
+      state.selectedType = 'all'; state.selectedLine = 'all'; state.searchQuery = '';
       const inp = document.getElementById('blade-search');
       if (inp) inp.value = '';
       renderStage1();
     } else if (action === 'pick-blade-next') {
-      applyBestForBlade(btn.dataset.id);
       const b = getBlade(btn.dataset.id);
-      goToStage(2);
-      showToast(`已選擇「${b.name}」，請確認推薦${isCX(b) ? '輔助刃、' : ''}固鎖與軸心！`);
+      const existingIdx = state.deck.findIndex(d => d.blade === b.id);
+      if (existingIdx >= 0) {
+        // Load existing deck slot parts cleanly
+        const slot = state.deck[existingIdx];
+        state.selectedBladeId = b.id;
+        state.editingDeckSlot = existingIdx;
+        if (isCX(b)) state.selectedAssistId = slot.assist || b.stock?.assist || 'W';
+        state.selectedRatchetId = slot.ratchet;
+        state.selectedBitId = slot.bit;
+        state.lastFallbackNotes = slot.fallbackNotes || [];
+        goToStage(2);
+        showToast(`已載入上場中「${SLOT_SHORT[existingIdx]}・${b.name}」進行微調！`);
+      } else {
+        applyBestForBlade(b.id, null, null);
+        goToStage(2);
+        showToast(state.lastFallbackNotes.length > 0
+          ? `已選「${b.name}」，因部分首選已被他順位使用，已自動遞補第 2 合適零件！`
+          : `已選擇「${b.name}」，請確認推薦${isCX(b) ? '輔助刃、' : ''}固鎖與軸心！`);
+      }
+    } else if (action === 'toggle-nodup') {
+      state.enforceNoDup = !state.enforceNoDup;
+      if (state.enforceNoDup) {
+        // Re-validate current selection against occupied parts
+        applyBestForBlade(state.selectedBladeId, {
+          assist: state.selectedAssistId,
+          ratchet: state.selectedRatchetId,
+          bit: state.selectedBitId
+        }, state.editingDeckSlot);
+      } else {
+        state.lastFallbackNotes = [];
+      }
+      renderAll();
+      showToast(state.enforceNoDup ? '已開啟 3on3 防重複上場模式（衝突自動遞補次佳零件）' : '已切換為自由單顆配裝模式');
+    } else if (action === 'apply-archetype') {
+      const blade = getBlade(state.selectedBladeId);
+      const arc = getArchetypesForBlade(blade)[Number(btn.dataset.idx)];
+      if (!arc) return;
+      applyBestForBlade(blade.id, { assist: arc.assist, ratchet: arc.ratchet, bit: arc.bit }, state.editingDeckSlot);
+      renderAll();
+      showToast(state.lastFallbackNotes.length > 0
+        ? `已套用「${arc.title}」並自動避開重複零件遞補次佳方案！`
+        : `已套用主流流派：${arc.title}`);
     } else if (action === 'select-assist') {
       state.selectedAssistId = btn.dataset.id;
-      renderStepper();
-      renderStage2();
+      state.lastFallbackNotes = [];
+      renderStepper(); renderStage2();
     } else if (action === 'select-ratchet') {
       state.selectedRatchetId = btn.dataset.id;
-      renderStepper();
-      renderStage2();
+      state.lastFallbackNotes = [];
+      renderStepper(); renderStage2();
     } else if (action === 'select-bit') {
       state.selectedBitId = btn.dataset.id;
-      renderStepper();
-      renderStage2();
+      state.lastFallbackNotes = [];
+      renderStepper(); renderStage2();
     } else if (action === 'toggle-expand') {
       if (btn.dataset.which === 'assists') state.showAllAssists = !state.showAllAssists;
       if (btn.dataset.which === 'ratchets') state.showAllRatchets = !state.showAllRatchets;
@@ -1045,16 +1396,22 @@
       state.bitTypeFilter = btn.dataset.val;
       renderStage2();
     } else if (action === 'apply-best') {
-      applyBestForBlade(state.selectedBladeId);
+      applyBestForBlade(state.selectedBladeId, null, state.editingDeckSlot);
       renderAll();
-      showToast(`已為 ${getBlade(state.selectedBladeId).name} 套用最佳推薦配置！`);
+      showToast(state.lastFallbackNotes.length > 0
+        ? `已套用不重複最佳配置（已自動遞補次佳零件）`
+        : `已為 ${getBlade(state.selectedBladeId).name} 套用最佳推薦配置！`);
     } else if (action === 'apply-stock') {
       const b = getBlade(state.selectedBladeId);
-      if (isCX(b) && b.stock.assist && ASSISTS.some(a => a.id === b.stock.assist)) state.selectedAssistId = b.stock.assist;
-      if (RATCHETS.some(r => r.id === b.stock.ratchet)) state.selectedRatchetId = b.stock.ratchet;
-      if (BITS.some(x => x.id === b.stock.bit)) state.selectedBitId = b.stock.bit;
+      applyBestForBlade(b.id, {
+        assist: isCX(b) ? b.stock.assist : null,
+        ratchet: b.stock.ratchet,
+        bit: b.stock.bit
+      }, state.editingDeckSlot);
       renderAll();
-      showToast(`已切換為官方原裝配置：${b.name} ${b.stock.assist ? b.stock.assist + ' ' : ''}${b.stock.ratchet} ${b.stock.bit}`);
+      showToast(state.lastFallbackNotes.length > 0
+        ? `已套用原裝配置（衝突零件已自動以第 2 合適零件遞補）`
+        : `已切換為官方原裝配置：${b.name} ${b.stock.assist ? b.stock.assist + ' ' : ''}${b.stock.ratchet} ${b.stock.bit}`);
     } else if (action === 'toggle-spin') {
       state.spinPreview = !state.spinPreview;
       renderStage3();
@@ -1067,22 +1424,13 @@
       if (navigator.clipboard) navigator.clipboard.writeText(text).then(() => showToast(`已複製配置：${text}`)).catch(() => showToast(text));
       else showToast(text);
     } else if (action === 'assign-deck') {
-      const idx = Number(btn.dataset.idx);
-      const b = getBlade(state.selectedBladeId);
-      state.deck[idx] = {
-        blade: b.id,
-        ...(isCX(b) ? { assist: state.selectedAssistId } : {}),
-        ratchet: state.selectedRatchetId,
-        bit: state.selectedBitId
-      };
-      saveDeck();
-      renderDeckSection();
-      const labels = ['1st 先鋒', '2nd 中堅', '3rd 大將'];
-      showToast(`已將「${formatComboName(b, isCX(b) ? getAssist(state.selectedAssistId) : null, getRatchet(state.selectedRatchetId), getBit(state.selectedBitId))}」排入 ${labels[idx]}！`);
+      assignCurrentComboToSlot(Number(btn.dataset.idx));
+    } else if (action === 'optimize-deck-order' || action === 'fix-conflicts') {
+      optimizeDeckByOrder();
     } else if (action === 'apply-preset') {
       const p = DECK_PRESETS.find(x => x.id === btn.dataset.id);
       if (!p) return;
-      state.deck = p.combos.map(c => ({ ...c }));
+      state.deck = p.combos.map(c => ({ ...c, fallbackNotes: [] }));
       saveDeck();
       renderDeckSection();
       showToast(`已套用「${p.title}」戰鬥順序！`);
@@ -1092,92 +1440,64 @@
         BLADES.filter(b => b.type === 'stamina' && (b.tier === 'S+' || b.tier === 'S')),
         BLADES.filter(b => (b.type === 'balance' || b.type === 'defense') && (b.tier === 'S+' || b.tier === 'S'))
       ];
-      const usedA = new Set(), usedR = new Set(), usedBit = new Set();
-      state.deck = pools.map(pool => {
-        const blade = pool[Math.floor(Math.random() * pool.length)];
-        let assistId;
-        if (isCX(blade)) {
-          const pickedA = ASSISTS.map(a => scoreAssistForBlade(a, blade)).sort((x, y) => y.score - x.score).find(x => !usedA.has(x.assist.id))?.assist || ASSISTS[0];
-          assistId = pickedA.id;
-          usedA.add(assistId);
-        }
-        const pickedR = RATCHETS.map(r => scoreRatchetForBlade(r, blade)).sort((a, b) => b.score - a.score).find(x => !usedR.has(x.ratchet.id))?.ratchet || RATCHETS[0];
-        usedR.add(pickedR.id);
-        const pickedB = BITS.map(b => scoreBitForCombo(b, blade, pickedR)).sort((a, b) => b.score - a.score).find(x => !usedBit.has(x.bit.id))?.bit || BITS[0];
-        usedBit.add(pickedB.id);
-        return { blade: blade.id, ...(assistId ? { assist: assistId } : {}), ratchet: pickedR.id, bit: pickedB.id };
+      const occ = { blades: {}, assists: {}, ratchets: {}, bits: {} };
+      state.deck = pools.map((pool, idx) => {
+        const availPool = pool.filter(b => !(b.id in occ.blades));
+        const blade = availPool[Math.floor(Math.random() * availPool.length)] || BLADES[0];
+        occ.blades[blade.id] = idx;
+        const picked = pickBestAvailableForBlade(blade, occ, null);
+        if (isCX(blade) && picked.assistId) occ.assists[picked.assistId] = idx;
+        occ.ratchets[picked.ratchetId] = idx;
+        occ.bits[picked.bitId] = idx;
+        return {
+          blade: blade.id,
+          ...(isCX(blade) && picked.assistId ? { assist: picked.assistId } : {}),
+          ratchet: picked.ratchetId,
+          bit: picked.bitId,
+          fallbackNotes: picked.notes
+        };
       });
       saveDeck();
       renderDeckSection();
-      showToast('已智慧生成無重複零件 3on3 戰鬥順序！');
-    } else if (action === 'fix-conflicts') {
-      const usedB = new Set(), usedA = new Set(), usedR = new Set(), usedBit = new Set();
-      state.deck = state.deck.map(slot => {
-        let bId = slot.blade;
-        if (usedB.has(bId)) bId = (BLADES.find(b => !usedB.has(b.id)) || BLADES[0]).id;
-        usedB.add(bId);
-        const blade = getBlade(bId);
-
-        let aId;
-        if (isCX(blade)) {
-          aId = slot.assist || blade.stock?.assist || 'W';
-          if (usedA.has(aId)) {
-            aId = (ASSISTS.map(a => scoreAssistForBlade(a, blade)).sort((x, y) => y.score - x.score).find(x => !usedA.has(x.assist.id))?.assist || ASSISTS[0]).id;
-          }
-          usedA.add(aId);
-        }
-
-        let rId = slot.ratchet;
-        if (usedR.has(rId)) {
-          rId = (RATCHETS.map(r => scoreRatchetForBlade(r, blade)).sort((a, b) => b.score - a.score).find(x => !usedR.has(x.ratchet.id))?.ratchet || RATCHETS[0]).id;
-        }
-        usedR.add(rId);
-        const ratchet = getRatchet(rId);
-
-        let bitId = slot.bit;
-        if (usedBit.has(bitId)) {
-          bitId = (BITS.map(b => scoreBitForCombo(b, blade, ratchet)).sort((a, b) => b.score - a.score).find(x => !usedBit.has(x.bit.id))?.bit || BITS[0]).id;
-        }
-        usedBit.add(bitId);
-
-        return { blade: bId, ...(aId ? { assist: aId } : {}), ratchet: rId, bit: bitId };
-      });
-      saveDeck();
-      renderDeckSection();
-      showToast('已自動替換重複零件並保留最高契合度！');
+      showToast('已智慧生成無重複零件 3on3 戰鬥順序（衝突自動遞補次佳零件）！');
     } else if (action === 'edit-slot') {
       const idx = Number(btn.dataset.idx);
       const slot = state.deck[idx];
       const blade = getBlade(slot.blade);
       state.selectedBladeId = blade.id;
+      state.editingDeckSlot = idx;
       if (isCX(blade)) state.selectedAssistId = slot.assist || blade.stock?.assist || 'W';
       state.selectedRatchetId = slot.ratchet;
       state.selectedBitId = slot.bit;
+      state.lastFallbackNotes = slot.fallbackNotes || [];
       goToStage(2);
-      showToast(`已載入第 ${idx + 1} 順位「${blade.name}」至固鎖與軸心介面微調`);
+      showToast(`已載入 ${SLOT_SHORT[idx]}「${blade.name}」至固鎖與軸心介面微調`);
     } else if (action === 'swap-slot') {
       const a = Number(btn.dataset.a), b = Number(btn.dataset.b);
       [state.deck[a], state.deck[b]] = [state.deck[b], state.deck[a]];
       saveDeck();
       renderDeckSection();
-      showToast('已調整 3on3 出戰順序！');
+      showToast('已調整 3on3 出戰順序！可點「智慧分配不重複零件」依新順序重配首選零件');
     } else if (action === 'load-meta') {
       const blade = getBlade(btn.dataset.blade);
-      state.selectedBladeId = blade.id;
-      if (isCX(blade)) state.selectedAssistId = btn.dataset.assist || blade.stock?.assist || 'W';
-      state.selectedRatchetId = btn.dataset.ratchet;
-      state.selectedBitId = btn.dataset.bit;
+      applyBestForBlade(blade.id, {
+        assist: isCX(blade) ? (btn.dataset.assist || blade.stock?.assist || 'W') : null,
+        ratchet: btn.dataset.ratchet,
+        bit: btn.dataset.bit
+      });
       goToStage(3);
-      showToast(`已載入主流配置：${formatComboName(blade, isCX(blade) ? getAssist(state.selectedAssistId) : null, getRatchet(state.selectedRatchetId), getBit(state.selectedBitId))}`);
+      showToast(state.lastFallbackNotes.length > 0
+        ? `已載入主流配置並自動避開重複零件遞補次佳方案！`
+        : `已載入主流配置：${formatComboName(blade, isCX(blade) ? getAssist(state.selectedAssistId) : null, getRatchet(state.selectedRatchetId), getBit(state.selectedBitId))}`);
     } else if (action === 'switch-catalog') {
       state.catalogTab = btn.dataset.cat;
       renderFullCatalog();
     } else if (action === 'catalog-pick-blade') {
-      applyBestForBlade(btn.dataset.id);
+      applyBestForBlade(btn.dataset.id, null, null);
       goToStage(2);
       showToast(`已從圖鑑選擇「${getBlade(btn.dataset.id).name}」，進入固鎖與軸心配置`);
     } else if (action === 'catalog-pick-assist') {
-      if (!isCX(getBlade(state.selectedBladeId))) applyBestForBlade('emperor-might');
+      if (!isCX(getBlade(state.selectedBladeId))) applyBestForBlade('emperor-might', null, null);
       state.selectedAssistId = btn.dataset.id;
       goToStage(2);
       showToast(`已套用 CX 輔助刃：${getAssist(btn.dataset.id).name}`);
@@ -1192,7 +1512,7 @@
     }
   });
 
-  // Initialize from current URL hash if present
+  // Init
   const initHash = window.location.hash;
   if (initHash === '#meta') state.activeTab = 'meta';
   else if (initHash === '#stage-2') state.stage = 2;
