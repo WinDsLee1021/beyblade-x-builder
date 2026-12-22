@@ -1565,6 +1565,31 @@
     }
   });
 
+  // Init Splash Launch Animation (smooth ~1.65s reveal, tap anywhere to skip)
+  (function initSplash() {
+    const splash = document.getElementById('app-splash');
+    if (!splash) {
+      document.body.classList.remove('splash-active');
+      return;
+    }
+    const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduced) {
+      splash.classList.add('is-done');
+      document.body.classList.remove('splash-active');
+      return;
+    }
+    let dismissed = false;
+    function dismissSplash() {
+      if (dismissed) return;
+      dismissed = true;
+      splash.classList.add('is-leaving');
+      document.body.classList.remove('splash-active');
+      setTimeout(() => splash.classList.add('is-done'), 440);
+    }
+    splash.addEventListener('click', dismissSplash, { once: true });
+    setTimeout(dismissSplash, 1650);
+  })();
+
   // Init
   const initHash = window.location.hash;
   if (initHash === '#meta') state.activeTab = 'meta';

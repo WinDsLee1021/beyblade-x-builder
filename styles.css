@@ -63,6 +63,274 @@ button { font-family: inherit; cursor: pointer; touch-action: manipulation; }
   max-width: 1260px;
   margin: 0 auto;
   padding: 16px 16px 104px;
+  transition: opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1), transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+body.splash-active {
+  overflow: hidden;
+}
+
+body.splash-active .app-shell {
+  opacity: 0;
+  transform: translateY(14px) scale(0.99);
+}
+
+/* ========================================================= */
+/* APP 啟動進場動畫（純白 X-Dash 競技美學）                    */
+/* ========================================================= */
+.app-splash {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  background: radial-gradient(circle at 50% 45%, #ffffff 0%, #f8fafc 72%, #e0f2fe 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  cursor: pointer;
+  transition: opacity 0.42s cubic-bezier(0.4, 0, 0.2, 1), transform 0.42s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.app-splash::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: url('./assets/icons/watermark-tile.png?v=2');
+  background-repeat: repeat;
+  background-size: 520px 390px;
+  opacity: 0.14;
+  pointer-events: none;
+}
+
+.app-splash.is-leaving {
+  opacity: 0;
+  transform: scale(1.045);
+  pointer-events: none;
+}
+
+.app-splash.is-done {
+  display: none;
+}
+
+/* 斜向極速 X-Dash 能量軌跡 */
+.splash-speed-lines {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.speed-slash {
+  position: absolute;
+  left: -30%;
+  width: 160%;
+  border-radius: 999px;
+  opacity: 0;
+}
+
+.slash-cyan {
+  top: 46%;
+  height: 4px;
+  background: linear-gradient(90deg, transparent 0%, #38bdf8 30%, #0284c7 65%, transparent 100%);
+  transform: rotate(-24deg) translateX(-45%);
+  animation: slashSweepLeft 0.72s cubic-bezier(0.16, 1, 0.3, 1) 0.05s forwards;
+}
+
+.slash-red {
+  top: 52%;
+  height: 3px;
+  background: linear-gradient(90deg, transparent 0%, #f87171 35%, #dc2626 68%, transparent 100%);
+  transform: rotate(-24deg) translateX(45%);
+  animation: slashSweepRight 0.72s cubic-bezier(0.16, 1, 0.3, 1) 0.12s forwards;
+}
+
+.slash-thin {
+  top: 49%;
+  height: 1.5px;
+  background: linear-gradient(90deg, transparent 0%, #0f172a 50%, transparent 100%);
+  transform: rotate(24deg) translateX(-40%);
+  animation: slashSweepCross 0.75s cubic-bezier(0.16, 1, 0.3, 1) 0.16s forwards;
+}
+
+.splash-center {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 20px;
+}
+
+.splash-emblem-stage {
+  position: relative;
+  width: 176px;
+  height: 176px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 18px;
+}
+
+.splash-gear-ring {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  animation: gearSpinIn 1.35s cubic-bezier(0.22, 1, 0.36, 1) 0.08s forwards;
+}
+
+.splash-pulse-ring {
+  position: absolute;
+  inset: 16px;
+  border-radius: 999px;
+  border: 2.5px solid rgba(2, 132, 199, 0.5);
+  opacity: 0;
+  animation: shockwavePulse 0.95s cubic-bezier(0.16, 1, 0.3, 1) 0.34s forwards;
+}
+
+.splash-pulse-ring.delay {
+  border-color: rgba(220, 38, 38, 0.42);
+  animation-delay: 0.48s;
+}
+
+.splash-logo-wrap {
+  width: 120px;
+  height: 120px;
+  border-radius: 28px;
+  background: #ffffff;
+  border: 2px solid #e2e8f0;
+  box-shadow: 0 14px 36px rgba(2, 132, 199, 0.2), 0 4px 12px rgba(15, 23, 42, 0.08);
+  padding: 6px;
+  overflow: hidden;
+  opacity: 0;
+  animation: logoSpinDrop 0.85s cubic-bezier(0.16, 1, 0.3, 1) 0.14s forwards;
+}
+
+.splash-logo-wrap img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.splash-brand {
+  opacity: 0;
+  animation: brandRiseIn 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.42s forwards;
+}
+
+.splash-kicker {
+  font-size: 12px;
+  font-weight: 900;
+  letter-spacing: 0.24em;
+  color: #dc2626;
+  margin-bottom: 4px;
+}
+
+.splash-title {
+  font-size: 2rem;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  color: #0f172a;
+  line-height: 1.1;
+}
+
+.splash-title .x-mark {
+  color: #0284c7;
+  display: inline-block;
+  transform: skewX(-8deg);
+}
+
+.splash-sub {
+  margin-top: 6px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #475569;
+  letter-spacing: 0.04em;
+}
+
+.splash-bar-track {
+  width: 210px;
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.1);
+  overflow: hidden;
+  margin-top: 18px;
+  opacity: 0;
+  animation: fadeInSimple 0.3s ease 0.45s forwards;
+}
+
+.splash-bar-fill {
+  width: 0%;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #0284c7 0%, #38bdf8 55%, #dc2626 100%);
+  animation: barCharge 1.05s cubic-bezier(0.22, 1, 0.36, 1) 0.45s forwards;
+}
+
+.splash-skip-hint {
+  margin-top: 12px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #94a3b8;
+  opacity: 0;
+  animation: fadeInSimple 0.35s ease 0.65s forwards;
+}
+
+@keyframes slashSweepLeft {
+  0%   { opacity: 0; transform: rotate(-24deg) translateX(-45%); }
+  35%  { opacity: 0.85; }
+  100% { opacity: 0; transform: rotate(-24deg) translateX(45%); }
+}
+
+@keyframes slashSweepRight {
+  0%   { opacity: 0; transform: rotate(-24deg) translateX(45%); }
+  35%  { opacity: 0.8; }
+  100% { opacity: 0; transform: rotate(-24deg) translateX(-45%); }
+}
+
+@keyframes slashSweepCross {
+  0%   { opacity: 0; transform: rotate(24deg) translateX(-40%); }
+  40%  { opacity: 0.32; }
+  100% { opacity: 0; transform: rotate(24deg) translateX(40%); }
+}
+
+@keyframes gearSpinIn {
+  0%   { opacity: 0; transform: scale(0.55) rotate(-180deg); }
+  35%  { opacity: 1; }
+  100% { opacity: 1; transform: scale(1) rotate(90deg); }
+}
+
+@keyframes logoSpinDrop {
+  0%   { opacity: 0; transform: scale(0.32) rotate(-210deg); }
+  68%  { opacity: 1; transform: scale(1.06) rotate(8deg); }
+  100% { opacity: 1; transform: scale(1) rotate(0deg); }
+}
+
+@keyframes shockwavePulse {
+  0%   { opacity: 0.85; transform: scale(0.85); }
+  100% { opacity: 0; transform: scale(1.58); }
+}
+
+@keyframes brandRiseIn {
+  0%   { opacity: 0; transform: translateY(14px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes barCharge {
+  0%   { width: 0%; }
+  100% { width: 100%; }
+}
+
+@keyframes fadeInSimple {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-splash { display: none !important; }
+  body.splash-active { overflow: auto; }
+  body.splash-active .app-shell { opacity: 1; transform: none; }
 }
 
 /* Header */

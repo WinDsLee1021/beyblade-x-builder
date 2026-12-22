@@ -15,9 +15,45 @@
   <link rel="apple-touch-icon" sizes="180x180" href="./assets/icons/apple-touch-icon.png" />
   <link rel="manifest" href="./manifest.json" />
 
-  <link rel="stylesheet" href="./styles.css?v=5" />
+  <link rel="stylesheet" href="./styles.css?v=6" />
 </head>
-<body>
+<body class="splash-active">
+  <!-- APP 啟動進場動畫（純白競技 X-Dash 風格，點擊任意處可即時略過） -->
+  <div id="app-splash" class="app-splash" role="presentation" aria-hidden="true">
+    <div class="splash-speed-lines">
+      <span class="speed-slash slash-cyan"></span>
+      <span class="speed-slash slash-red"></span>
+      <span class="speed-slash slash-thin"></span>
+    </div>
+
+    <div class="splash-center">
+      <div class="splash-emblem-stage">
+        <span class="splash-pulse-ring"></span>
+        <span class="splash-pulse-ring delay"></span>
+        <svg class="splash-gear-ring" viewBox="0 0 180 180" aria-hidden="true">
+          <circle cx="90" cy="90" r="80" fill="none" stroke="#0284c7" stroke-width="2.5" stroke-dasharray="14 8" stroke-linecap="round" opacity="0.55"/>
+          <circle cx="90" cy="90" r="68" fill="none" stroke="#0f172a" stroke-width="1.5" stroke-dasharray="4 10" opacity="0.35"/>
+          <path d="M90 6 A84 84 0 0 1 168 62" fill="none" stroke="#dc2626" stroke-width="3.5" stroke-linecap="round"/>
+          <path d="M90 174 A84 84 0 0 1 12 118" fill="none" stroke="#0284c7" stroke-width="3.5" stroke-linecap="round"/>
+        </svg>
+        <div class="splash-logo-wrap">
+          <img src="./assets/icons/logo.png" alt="BEYBLADE X LOGO" />
+        </div>
+      </div>
+
+      <div class="splash-brand">
+        <div class="splash-kicker">3・2・1 GO SHOOT!</div>
+        <div class="splash-title">BEYBLADE <span class="x-mark">X</span></div>
+        <div class="splash-sub">陀螺推薦配置 ＆ 3on3 戰鬥順序系統</div>
+      </div>
+
+      <div class="splash-bar-track">
+        <div class="splash-bar-fill"></div>
+      </div>
+      <div class="splash-skip-hint">點擊畫面略過動畫</div>
+    </div>
+  </div>
+
   <div class="app-shell">
 
     <!-- Top Header -->
@@ -407,7 +443,7 @@
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script src="./data.js?v=5"></script>
-  <script src="./app.js?v=5"></script>
+  <script src="./data.js?v=6"></script>
+  <script src="./app.js?v=6"></script>
 </body>
 </html>
