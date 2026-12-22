@@ -15,7 +15,7 @@
   <link rel="apple-touch-icon" sizes="180x180" href="./assets/icons/apple-touch-icon.png" />
   <link rel="manifest" href="./manifest.json" />
 
-  <link rel="stylesheet" href="./styles.css?v=6" />
+  <link rel="stylesheet" href="./styles.css?v=7" />
 </head>
 <body class="splash-active">
   <!-- APP 啟動進場動畫（純白競技 X-Dash 風格，點擊任意處可即時略過） -->
@@ -86,6 +86,9 @@
     <!-- ===================================================== -->
     <main id="view-wizard">
 
+      <!-- 常駐 3on3 出戰順序選擇槽（自由選擇 1st / 2nd / 3rd，不自動強塞其他陀螺） -->
+      <div id="lineup-dock" class="lineup-dock"></div>
+
       <!-- 3-Stage Interactive Stepper -->
       <div class="wizard-stepper">
         <button id="stepper-1" class="step-pill active" data-action="go-stage" data-stage="1">
@@ -118,9 +121,9 @@
             <div>
               <h2 class="panel-title">
                 <span class="step-tag">STEP 1</span>
-                選擇陀螺類別與系列 ➔ 點選戰刃（Blade）
+                為「<span id="stage1-target-slot-label" style="color:var(--brand-dark);">🥇 1st 先鋒</span>」挑選戰刃（Blade）
               </h2>
-              <p class="panel-sub">點選任一顆陀螺戰刃後，將自動跳轉進入「固鎖與軸心（CX 含輔助刃）」推薦介面。</p>
+              <p class="panel-sub">自由點選上方 1st／2nd／3rd 出戰槽位切換要配置的順位，點選任一未上場戰刃即自動跳轉固鎖與軸心介面。</p>
             </div>
           </div>
 
@@ -249,7 +252,7 @@
             </div>
             <div class="confirm-actions" style="display:flex;align-items:center;gap:8px;">
               <button class="btn-outline" data-action="go-stage" data-stage="1">← 換戰刃</button>
-              <button class="btn-primary" data-action="go-stage" data-stage="3">查看介紹與戰鬥順序 ➔</button>
+              <button id="stage2-confirm-btn" class="btn-primary" data-action="go-stage" data-stage="3">查看介紹與排入戰鬥順序 ➔</button>
             </div>
           </div>
         </div>
@@ -367,13 +370,13 @@
             <div>
               <h2 class="panel-title">
                 <span class="step-tag">戰鬥順序</span>
-                🏆 3on3 上場陀螺順序編排與推薦陣容
+                🏆 自由編排 3on3 出戰順序（1st ➔ 2nd ➔ 3rd）
               </h2>
-              <p class="panel-sub">將上方配好的陀螺排入第 1～3 順位，並自動驗證官方 3on3「不得重複戰刃、輔助刃、固鎖與軸心」比賽規則。</p>
+              <p class="panel-sub">自由決定每一順位的上場陀螺；已配置過的戰刃、CX輔助刃、固鎖與軸心不會重複上場，衝突零件自動遞補次佳方案。</p>
             </div>
             <div style="display:flex;flex-wrap:wrap;gap:8px;">
-              <button class="btn-soft" data-action="optimize-deck-order">⚡ 依目前3顆戰刃智慧分配不重複零件</button>
-              <button class="btn-primary" data-action="auto-deck">🎲 隨機推薦無衝突 3on3</button>
+              <button class="btn-outline" data-action="clear-all-deck">🗑️ 清空重選</button>
+              <button class="btn-soft" data-action="optimize-deck-order">⚡ 依目前順序重配不重複零件</button>
             </div>
           </div>
 
@@ -391,13 +394,16 @@
           <div id="deck-validation-bar" class="validation-bar"></div>
           <div id="deck-slots-grid" class="deck-slots-grid"></div>
 
+          <!-- 空位智慧搭檔建議區（僅提供不重複建議，由玩家自由決定是否採用！） -->
+          <div id="deck-suggestions-box" class="suggestions-box hidden"></div>
+
           <div style="margin-top:16px;padding-top:16px;border-top:1px solid var(--border);">
             <h3 style="margin:0 0 10px;font-size:14.5px;font-weight:900;">📋 出場順陣與環境對策分析</h3>
             <div id="deck-strategy-analysis" class="strategy-trio"></div>
           </div>
 
           <div style="margin-top:18px;padding-top:16px;border-top:1px solid var(--border);">
-            <h3 style="margin:0 0 10px;font-size:14.5px;font-weight:900;">🏆 一鍵套用歷屆冠軍＆路人賽最常用 3on3 陣容</h3>
+            <h3 style="margin:0 0 10px;font-size:14.5px;font-weight:900;">🏆 歷屆冠軍＆路人賽 3on3 建議參考陣容（選用一鍵套用）</h3>
             <div id="deck-presets" class="presets-grid"></div>
           </div>
         </div>
@@ -443,7 +449,7 @@
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script src="./data.js?v=6"></script>
-  <script src="./app.js?v=6"></script>
+  <script src="./data.js?v=7"></script>
+  <script src="./app.js?v=7"></script>
 </body>
 </html>

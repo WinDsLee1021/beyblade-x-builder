@@ -395,6 +395,170 @@ body.splash-active .app-shell {
 
 .hidden { display: none !important; }
 
+/* 3on3 常駐出戰順序總覽條（自由選擇一、二、三順位） */
+.lineup-dock {
+  background: rgba(255, 255, 255, 0.86);
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 10px 12px;
+  margin-bottom: 12px;
+  box-shadow: var(--shadow-sm);
+}
+
+.lineup-dock-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+  font-size: 12.5px;
+  font-weight: 800;
+  color: var(--text);
+}
+
+.lineup-dock-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.dock-slot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 11px;
+  border: 1.5px dashed var(--border-strong);
+  background: var(--surface);
+  text-align: left;
+  min-width: 0;
+  transition: all 0.15s ease;
+  position: relative;
+}
+
+.dock-slot.filled {
+  border-style: solid;
+  border-color: #a7f3d0;
+  background: #f0fdf4;
+}
+
+.dock-slot.targeting {
+  border-style: solid;
+  border-color: var(--brand);
+  background: var(--brand-soft);
+  box-shadow: 0 0 0 2px rgba(2, 132, 199, 0.16);
+}
+
+.dock-slot-thumb {
+  width: 36px;
+  height: 36px;
+  border-radius: 9px;
+  background: #ffffff;
+  border: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  font-size: 15px;
+  padding: 2px;
+}
+
+.dock-slot-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.dock-slot-body {
+  min-width: 0;
+  flex: 1;
+}
+
+.dock-slot-role {
+  font-size: 11.5px;
+  font-weight: 900;
+  color: var(--brand-dark);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.dock-slot-name {
+  font-size: 12.5px;
+  font-weight: 800;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dock-slot-clear {
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  background: #ffffff;
+  color: #64748b;
+  font-size: 11px;
+  font-weight: 900;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.dock-slot-clear:hover {
+  background: var(--accent-red-soft);
+  border-color: #fca5a5;
+  color: var(--accent-red);
+}
+
+.empty-slot-card {
+  background: rgba(248, 250, 252, 0.9);
+  border: 2px dashed var(--border-strong);
+  border-radius: var(--radius-xl);
+  padding: 22px 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 10px;
+  min-height: 250px;
+}
+
+.empty-slot-card.targeting {
+  border-color: var(--brand);
+  background: rgba(240, 249, 255, 0.9);
+}
+
+.suggestions-box {
+  background: rgba(240, 249, 255, 0.85);
+  border: 1.5px solid var(--brand-border);
+  border-radius: 16px;
+  padding: 14px 16px;
+  margin-top: 16px;
+}
+
+.suggestions-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 12px;
+  margin-top: 10px;
+}
+
+.suggestion-card {
+  background: #ffffff;
+  border: 1.5px solid var(--border);
+  border-radius: 14px;
+  padding: 13px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+}
+
 /* 3-Stage Stepper Bar */
 .wizard-stepper {
   display: grid;
@@ -966,6 +1130,7 @@ body.splash-active .app-shell {
 
 @media (max-width: 640px) {
   .app-shell { padding: 12px 12px 136px; }
+  .lineup-dock-grid { grid-template-columns: 1fr; }
   .wizard-stepper { grid-template-columns: 1fr; gap: 6px; }
   .category-grid { grid-template-columns: repeat(2, 1fr); }
   .category-grid .cat-btn:last-child { grid-column: 1 / -1; }
