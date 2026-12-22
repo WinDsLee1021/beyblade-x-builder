@@ -488,9 +488,13 @@
 
     dock.innerHTML = `
       <div class="lineup-dock-head">
-        <div>🏆 目前 3on3 出戰陣容（已選 <strong style="color:var(--brand-dark);">${filledCount} / 3</strong> 顆・點選任一順位即可自由配置）</div>
-        <div style="display:flex;gap:6px;align-items:center;">
-          ${filledCount > 0 ? `<button class="btn-outline" style="padding:3px 9px;font-size:11.5px;" data-action="clear-all-deck">🗑️ 清空</button>` : ''}
+        <div class="lineup-dock-title">
+          <span>🏆 目前 3on3 出戰陣容</span>
+          <span class="lineup-count-pill ${filledCount === 3 ? 'complete' : ''}">${filledCount} / 3 顆</span>
+          <span class="lineup-dock-hint">點擊任一順位即可切換挑選或修改</span>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;">
+          ${filledCount > 0 ? `<button class="btn-outline" style="padding:5px 11px;font-size:12.5px;" data-action="clear-all-deck">🗑️ 清空重選</button>` : ''}
         </div>
       </div>
       <div class="lineup-dock-grid">
@@ -502,13 +506,18 @@
             const as = isCX(b) ? getAssist(slot.assist || b.stock?.assist || 'W') : null;
             const r = getRatchet(slot.ratchet);
             const bit = getBit(slot.bit);
+            const partCode = `${as ? as.id + ' ' : ''}${r.name} ${bit.id}`;
             return `
               <div class="dock-slot filled ${isTarget ? 'targeting' : ''}">
-                <button style="display:flex;align-items:center;gap:8px;flex:1;min-width:0;border:none;background:transparent;padding:0;text-align:left;" data-action="select-target-slot" data-idx="${idx}">
+                <button class="dock-slot-main" data-action="select-target-slot" data-idx="${idx}">
                   <div class="dock-slot-thumb">${safeImg(b.img, b.name)}</div>
                   <div class="dock-slot-body">
-                    <div class="dock-slot-role">${SLOT_ICON[idx]} ${SLOT_SHORT[idx]} ${isTarget ? '<span class="badge badge-s" style="font-size:10px;padding:0 5px;">編輯中</span>' : ''}</div>
-                    <div class="dock-slot-name">${formatComboName(b, as, r, bit)}</div>
+                    <div class="dock-slot-role">
+                      <span>${SLOT_ICON[idx]} ${SLOT_SHORT[idx]}</span>
+                      ${isTarget ? '<span class="badge badge-s" style="font-size:10.5px;padding:1px 6px;">編輯中</span>' : ''}
+                    </div>
+                    <div class="dock-slot-name">${b.name}</div>
+                    <div class="dock-slot-parts">${partCode}</div>
                   </div>
                 </button>
                 <button class="dock-slot-clear" data-action="clear-slot" data-idx="${idx}" title="移除此順位">✕</button>
@@ -517,10 +526,16 @@
           }
           return `
             <button class="dock-slot ${isTarget ? 'targeting' : ''}" data-action="select-target-slot" data-idx="${idx}">
-              <div class="dock-slot-thumb">➕</div>
-              <div class="dock-slot-body">
-                <div class="dock-slot-role">${SLOT_ICON[idx]} ${SLOT_SHORT[idx]} ${isTarget ? '<span class="badge badge-s" style="font-size:10px;padding:0 5px;">挑選中</span>' : ''}</div>
-                <div class="dock-slot-name" style="color:var(--text-light);font-weight:700;">點此挑選</div>
+              <div class="dock-slot-main" style="pointer-events:none;">
+                <div class="dock-slot-thumb">＋</div>
+                <div class="dock-slot-body">
+                  <div class="dock-slot-role">
+                    <span>${SLOT_ICON[idx]} ${SLOT_SHORT[idx]}</span>
+                    ${isTarget ? '<span class="badge badge-s" style="font-size:10.5px;padding:1px 6px;">挑選中</span>' : ''}
+                  </div>
+                  <div class="dock-slot-name" style="color:var(--brand-dark);">點此挑選</div>
+                  <div class="dock-slot-parts">尚未配置陀螺</div>
+                </div>
               </div>
             </button>
           `;
