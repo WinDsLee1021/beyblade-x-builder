@@ -7,9 +7,9 @@
   const SLOT_SHORT = ['1st 先鋒', '2nd 中堅', '3rd 大將'];
 
   const defaultDeck = [
-    { blade: 'shark-scale', ratchet: '3-60', bit: 'LR' },
-    { blade: 'wizard-rod', ratchet: '9-60', bit: 'B' },
-    { blade: 'emperor-might', assist: 'H', ratchet: '7-60', bit: 'R' }
+    { blade: 'wizard-rod', ratchet: '1-60', bit: 'H' },
+    { blade: 'shark-scale', ratchet: '7-60', bit: 'LR' },
+    { blade: 'wyvern-hover', ratchet: '9-60', bit: 'R' }
   ];
 
   function getBlade(id) { return BLADES.find(b => b.id === id) || BLADES[0]; }
@@ -162,18 +162,32 @@
 
     let reason = ratchet.desc;
     if (blade.id === 'dran-buster' && ratchet.id === '1-60') {
-      score = 99; reason = '【絕配】1-60 單凸刃對齊大劍前端，將偏心爆發與擊飛力推至極限！';
+      score = 99; reason = '【大賽絕配】1-60 單凸刃對齊大劍前端，將偏心爆發與擊飛力推至極限！';
+    } else if (blade.id === 'wizard-rod' && ratchet.id === '1-60') {
+      score = 99; reason = '【2025/2026 世界冠軍標配】1-60 提供口袋脫困與防飛反彈，配六角軸成就世界冠軍鐵壁神杖！';
     } else if (blade.id === 'wizard-rod' && ratchet.id === '9-60') {
-      score = 99; reason = '【冠軍標配】九齒微凸設計大幅降低持久軸被擊爆風險，幾乎無弱點。';
+      score = 98; reason = '【亞洲／WBO 冠軍標配】九齒微凸設計大幅降低球軸被擊爆風險，純持久對局幾乎無弱點。';
+    } else if (blade.id === 'shark-scale' && (ratchet.id === '7-60' || ratchet.id === '7-70')) {
+      score = 99; reason = ratchet.id === '7-60'
+        ? '【2026 GP 世界冠軍配法】7.1g 超重七瓣拉低重心與質量，配低突襲稱霸世界總決賽！'
+        : '【2025 東京世界冠軍配法】7.3g 厚重中位七瓣結合低突襲，兼顧下壓與強襲連段！';
+    } else if (blade.id === 'wyvern-hover' && ratchet.id === '9-60') {
+      score = 99; reason = '【2025 世界冠軍配法】九齒高防爆保護不規則橢圓飛龍，穩健打出極限反殺！';
+    } else if (blade.id === 'aero-pegasus' && (ratchet.id === '7-60' || ratchet.id === '1-60')) {
+      score = 98; reason = ratchet.id === '7-60'
+        ? '【日本 G1／亞洲賽冠軍配法】7.1g 超重七瓣配水平軸，打造攻守兼備的 G1 頂級先鋒！'
+        : '【日本極限盃冠軍配法】單側偏心 1-60 爆發開局極速擊飛！';
+    } else if (blade.id === 'clock-mirage' && (ratchet.id === '4-55' || ratchet.id === '7-55')) {
+      score = 98; reason = '【2026 台灣 G1 熱門配法】超低重心 55 系列搭配 37g 正圓鐘盤，緊貼盤面極難被掀飛！';
     } else if (blade.id === 'phoenix-wing' && ratchet.id === '3-60') {
-      score = 98; reason = '【黃金對齊】三瓣凸刃與鳳凰三羽刃重心一致，低重心連擊最穩定。';
+      score = 98; reason = '【歷屆冠軍黃金對齊】三瓣凸刃與鳳凰三羽刃重心一致，低重心連擊最穩定。';
     } else if (blade.id === 'cobalt-dragoon' && ratchet.id === '5-60') {
-      score = 98; reason = '【逆旋絕配】五瓣厚實外圈提供優異尾盤重心，與左旋 E 軸吸轉相性滿分。';
-    } else if (blade.id === 'silver-wolf' && (ratchet.id === '3-80' || ratchet.id === '9-60')) {
-      score = Math.max(score, 96);
-      reason = ratchet.id === '3-80'
-        ? '【特色玩法】拉高至 80 重心讓銀狼自由旋轉外環直接迎擊並卸除撞擊！'
-        : '【防爆穩健】壓低重心並極大化防爆裂性能，全面應對低位攻擊手。';
+      score = 98; reason = '【歷屆冠軍逆旋絕配】五瓣厚實外圈提供優異尾盤重心，與左旋 E 軸吸轉相性滿分。';
+    } else if (blade.id === 'silver-wolf' && (ratchet.id === '9-60' || ratchet.id === '3-80')) {
+      score = Math.max(score, 97);
+      reason = ratchet.id === '9-60'
+        ? '【日本極限盃冠軍配法】九齒極致防爆配自由旋轉外環，搭 E 軸或 FB 軸皆穩如磐石！'
+        : '【經典高位卸力玩法】拉高至 80 重心讓銀狼自由旋轉外環直接迎擊並卸除撞擊！';
     } else if (blade.type === 'attack' && ratchet.height >= 80) {
       score -= 18; reason = '高重心較不利於攻擊型鑽擊對手底盤，僅適合特殊下壓戰術。';
     }
@@ -207,13 +221,23 @@
 
     let reason = bit.desc;
     if ((blade.id === 'cobalt-dragoon' || blade.id === 'meteor-dragoon') && bit.id === 'E') {
-      score = 99; reason = '【版本解答】左旋吸轉＋寬圓盤極限 LAD，最克制右旋持久王的神級組合！';
-    } else if (blade.id === 'wizard-rod' && bit.id === 'B') {
-      score = 99; reason = '【持久天花板】最純粹的持久王者配法，搭配 9-60 幾乎鎖定 1 分持久勝。';
+      score = 99; reason = '【歷屆冠軍逆旋解答】左旋吸轉＋寬圓盤極限 LAD，最克制右旋持久王的神級組合！';
     } else if (blade.id === 'wizard-rod' && bit.id === 'H') {
-      score = 97; reason = '【防快攻神軸】粗軸頸防爆＋六角抓地，面對強攻猛撞依然穩如泰山。';
-    } else if ((blade.id === 'phoenix-wing' || blade.id === 'shark-scale') && (bit.id === 'R' || bit.id === 'LR')) {
-      score = 98; reason = '【主流冠軍軸】10 齒小齒輪提供 2~3 次連續 X 衝刺，兼顧爆發與續航控制。';
+      score = 99; reason = '【2025/2026 雙料世界冠軍軸】粗軸頸防爆＋六角抓地，硬吃強攻又保有驚人續航！';
+    } else if (blade.id === 'wizard-rod' && bit.id === 'B') {
+      score = 98; reason = '【亞洲／WBO 冠軍持久王】最純粹的持久天花板，搭配 9-60 或 3-60 穩拿持久分。';
+    } else if (blade.id === 'shark-scale' && bit.id === 'LR') {
+      score = 99; reason = '【2025/2026 世界冠軍強攻軸】低突襲 10 齒小齒輪提供超低位連續 X 衝刺，制霸全球大賽！';
+    } else if (blade.id === 'wyvern-hover' && (bit.id === 'R' || bit.id === 'K')) {
+      score = 98; reason = bit.id === 'R'
+        ? '【2025 東京世界冠軍軸】突襲軸完美掌控洋芋片反彈軌跡，極限邊緣逆轉神技！'
+        : '【WBO 國際賽高勝率軸】六角踢擊軸兼具強襲爆發與抗飛穩定度！';
+    } else if (blade.id === 'aero-pegasus' && (bit.id === 'L' || bit.id === 'LR')) {
+      score = 98; reason = bit.id === 'L'
+        ? '【日本 G1／亞洲冠軍軸】2.7g 水平軸強化重擊並確保激烈對撞後姿態迅速回正！'
+        : '【大賽熱門先鋒軸】低突襲連續高壓 X 衝刺，快速擊潰持久陣容！';
+    } else if (blade.id === 'phoenix-wing' && (bit.id === 'R' || bit.id === 'LR')) {
+      score = 98; reason = '【歷屆冠軍常青軸】10 齒小齒輪提供 2~3 次連續 X 衝刺，兼顧爆發與續航控制。';
     } else if (blade.id === 'dran-buster' && bit.id === 'LF') {
       score = 98; reason = '【一擊必殺】極低姿態高速切入，讓大劍單點重擊直轟對手固鎖！';
     } else if (!bit.thickCollar && ratchet.burstResist < 75) {
@@ -1012,7 +1036,7 @@
           <div>
             <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;">
               <div style="display:flex;gap:5px;align-items:center;">
-                <span class="badge ${m.tier === 'T0' ? 'badge-splus' : 'badge-s'}">${m.tier}</span>
+                <span class="badge ${m.tier.includes('冠軍') ? 'badge-champ' : m.tier === 'T0' ? 'badge-splus' : 'badge-s'}">${m.tier}</span>
                 ${lineBadgeHTML(blade.line)}
               </div>
               <span style="font-size:12px;color:#64748b;">${m.source}</span>
