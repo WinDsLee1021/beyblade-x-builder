@@ -1089,7 +1089,20 @@ window.BEY_DATA = {
     { blade: 'tyranno-beat', ratchet: '5-60', bit: 'P', tier: 'T1', source: 'WBO 平衡常勝軍', role: '攻守切換全能反打', note: '紅暴龍依對手發射角度切換猛攻或穩守中盤，極少遇到絕對天敵。' },
     { blade: 'impact-drake', ratchet: '7-60', bit: 'LR', tier: 'T1', source: 'Metabeys 重擊強攻', role: '48g 橡膠推土機', note: '39g 橡膠刃配最重 60 固鎖與低突襲，開局瞬間彈飛任何防線。' },
     { blade: 'dran-buster', ratchet: '1-60', bit: 'LF', tier: 'T1', source: 'BeybladeHub 一擊流', role: '極致偏心一發入魂', note: '大刀對齊 1-60 單凸刃，開局前 3 秒具備擊飛任何持久王的爆發力。' },
-    { blade: 'knight-mail', ratchet: '7-60', bit: 'H', tier: 'T1', source: '防反主流代表', role: '鋼珠吸震鐵壁', note: '內置鋼珠配重裝 7-60 與六角軸，硬吃快攻並把對方反震出場。' }
+    { blade: 'knight-mail', ratchet: '7-60', bit: 'H', tier: 'T1', source: '防反主流代表', role: '鋼珠吸震鐵壁', note: '內置鋼珠配重裝 7-60 與六角軸，硬吃快攻並把對方反震出場。' },
+    // === 路人比賽／G3 店家賽最常用配置（高出場率・好入手・開箱微調） ===
+    { blade: 'phoenix-wing', ratchet: '9-60', bit: 'R', tier: '👥 路人愛用', source: 'G3 店家賽出場率 Top 1', role: '國民紅鳳凰（只換 R 軸）', note: 'BX-23 原裝就送 9-60！路人比賽最常見改法，只換一顆 R 軸就擁有極高防爆與強攻表現。' },
+    { blade: 'silver-wolf', ratchet: '9-70', bit: 'FB', tier: '👥 路人愛用', source: '台灣 G3 店家賽常客', role: '國民防反銀狼', note: '把 9-60 讓給神杖時，路人玩家最常幫銀狼換上 9-70＋原裝 FB 軸，穩扛強攻又好湊。' },
+    { blade: 'impact-drake', ratchet: '9-60', bit: 'LR', tier: '👥 路人愛用', source: 'G3 開箱直出神機', role: '免改裝暴力推土機', note: 'UX-11 豪華組原裝即頂配！完全不用額外買改裝零件，買完拆盒就能在路人賽大殺四方。' },
+    { blade: 'wizard-rod', ratchet: '5-70', bit: 'B', tier: '👥 路人愛用', source: '新手必組平價神杖', role: '兩盒成形持久王', note: '用 UX-03 原裝 5-70 搭 BX-03 球軸 B，不需搶稀有 9-60/1-60 依然穩贏絕大多數路人局！' },
+    { blade: 'shark-scale', ratchet: '1-70', bit: 'LR', tier: '👥 路人愛用', source: '2026 G3 預賽高選用率', role: '店家賽暴力砍擊鯊', note: '2026 年地方 G3 賽場出鏡率爆表，1-70 兼顧偏心爆發與對撞壓制，搶分極快。' },
+    { blade: 'phoenix-wing', ratchet: '3-60', bit: 'F', tier: '👥 路人愛用', source: '新手入門平價強攻', role: '經典暴走紅鳳凰', note: '沒有 R/LR 軸時最常見的路人改法！拿蒼龍神劍原裝 3-60F 裝在紅鳳凰上，破壞力直接起飛。' },
+    { blade: 'cobalt-dragoon', ratchet: '9-60', bit: 'L', tier: '👥 路人愛用', source: 'G3 路人無 E 軸替代方案', role: '左旋水平強攻青龍', note: '抽不到 E 升降軸時的店家賽最夯改法！改搭 9-60L 正面硬拚且極難被擊爆。' },
+    { blade: 'tyranno-beat', ratchet: '3-60', bit: 'R', tier: '👥 路人愛用', source: '台灣路人賽愛用反打', role: '連衝暴龍重擊流', note: '店家賽極常見的高容錯強攻配置，比原裝 4-70Q 穩定十倍，碰撞反震超有感。' },
+    { blade: 'weiss-tiger', ratchet: '3-60', bit: 'U', tier: '👥 路人愛用', source: '單盒開箱即戰代表', role: '免改裝萬用聖白虎', note: 'BX-33 原裝 3-60U 體質均衡、不易爆裂，親子組與路人交流賽極常見的高 CP 機體。' },
+    { blade: 'dran-sword', ratchet: '3-60', bit: 'R', tier: '👥 路人愛用', source: '元祖主角機微調流', role: '經典控盤蒼龍神劍', note: '把入門組主角機的 F 軸換成 R 突襲軸，立刻減少自爆出界，是許多新手第一套比賽配置。' },
+    { blade: 'hells-scythe', ratchet: '9-60', bit: 'B', tier: '👥 路人愛用', source: '平價持久老將', role: '高CP 穩健地獄鐮刀', note: '還沒入手魔導神杖前，店家賽最常見的穩定持久位，重心圓滑非常容易上手。' },
+    { blade: 'wizard-arc', assist: 'R', ratchet: '4-55', bit: 'LO', tier: '👥 路人愛用', source: 'CX 路人賽開箱主力', role: '免改裝超低 CX 魔導', note: 'CX-02 原裝就附 4-55 超低固鎖與 LO 低小球軸，CX 剛入坑玩家打路人賽最常直接帶上場！' }
   ],
 
   DECK_PRESETS: [
@@ -1155,6 +1168,30 @@ window.BEY_DATA = {
         { blade: 'tyranno-beat', ratchet: '1-60', bit: 'L' },
         { blade: 'impact-drake', ratchet: '7-60', bit: 'LR' },
         { blade: 'knight-mail', ratchet: '9-60', bit: 'H' }
+      ]
+    },
+    {
+      id: 'g3-casual-trio', title: '👥 G3 店家賽國民鐵三角', subtitle: '鳳凰飛翼 3-60R ＋ 魔導神杖 9-60B ＋ 霜輝銀狼 9-70FB', badge: '路人賽最常遇見',
+      combos: [
+        { blade: 'phoenix-wing', ratchet: '3-60', bit: 'R' },
+        { blade: 'wizard-rod', ratchet: '9-60', bit: 'B' },
+        { blade: 'silver-wolf', ratchet: '9-70', bit: 'FB' }
+      ]
+    },
+    {
+      id: 'g3-box-ready', title: '👥 路人開箱免改高CP陣', subtitle: '衝擊龍神 9-60LR ＋ 魔導神杖 5-70B ＋ 聖白虎 3-60U', badge: '買盒即可上場打',
+      combos: [
+        { blade: 'impact-drake', ratchet: '9-60', bit: 'LR' },
+        { blade: 'wizard-rod', ratchet: '5-70', bit: 'B' },
+        { blade: 'weiss-tiger', ratchet: '3-60', bit: 'U' }
+      ]
+    },
+    {
+      id: 'g3-2026-meta', title: '👥 2026 地方賽高選用三巨頭', subtitle: '魔導神杖 1-60H ＋ 鮫鯊狂鱗 1-70LR ＋ 左旋青龍 5-60E', badge: 'G3 預賽高出場率',
+      combos: [
+        { blade: 'wizard-rod', ratchet: '1-60', bit: 'H' },
+        { blade: 'shark-scale', ratchet: '1-70', bit: 'LR' },
+        { blade: 'cobalt-dragoon', ratchet: '5-60', bit: 'E' }
       ]
     },
     {

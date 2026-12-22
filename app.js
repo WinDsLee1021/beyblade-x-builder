@@ -71,6 +71,7 @@
     bitTypeFilter: 'all',
     spinPreview: false,
     // Meta / Catalog
+    metaFilter: 'all', // all | champ | casual | tier
     catalogTab: 'blades',
     catalogQuery: '',
     deck: loadSavedDeck()
@@ -1025,18 +1026,43 @@
   }
 
   function renderMetaView() {
-    document.getElementById('meta-combos-grid').innerHTML = META_COMBOS.map(m => {
+    const champList = META_COMBOS.filter(m => m.tier.includes('冠軍'));
+    const casualList = META_COMBOS.filter(m => m.tier.includes('路人'));
+    const tierList = META_COMBOS.filter(m => !m.tier.includes('冠軍') && !m.tier.includes('路人'));
+
+    const metaFilters = [
+      { id: 'all', label: `全部配置 (${META_COMBOS.length})` },
+      { id: 'champ', label: `🏆 歷屆冠軍 (${champList.length})` },
+      { id: 'casual', label: `👥 路人比賽最常用 (${casualList.length})` },
+      { id: 'tier', label: `🔥 環境 T0／T1 主流 (${tierList.length})` }
+    ];
+    const filterEl = document.getElementById('meta-filter-pills');
+    if (filterEl) {
+      filterEl.innerHTML = metaFilters.map(f =>
+        `<button class="line-pill ${state.metaFilter === f.id ? 'active' : ''}" data-action="filter-meta" data-val="${f.id}">${f.label}</button>`
+      ).join('');
+    }
+
+    const filteredMeta = META_COMBOS.filter(m => {
+      if (state.metaFilter === 'champ') return m.tier.includes('冠軍');
+      if (state.metaFilter === 'casual') return m.tier.includes('路人');
+      if (state.metaFilter === 'tier') return !m.tier.includes('冠軍') && !m.tier.includes('路人');
+      return true;
+    });
+
+    document.getElementById('meta-combos-grid').innerHTML = filteredMeta.map(m => {
       const blade = getBlade(m.blade);
       const assist = isCX(blade) ? getAssist(m.assist || blade.stock?.assist || 'W') : null;
       const ratchet = getRatchet(m.ratchet);
       const bit = getBit(m.bit);
       const calc = computeComboStats(blade, assist, ratchet, bit);
+      const tierCls = m.tier.includes('冠軍') ? 'badge-champ' : m.tier.includes('路人') ? 'badge-casual' : m.tier === 'T0' ? 'badge-splus' : 'badge-s';
       return `
         <div class="meta-card">
           <div>
             <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;">
               <div style="display:flex;gap:5px;align-items:center;">
-                <span class="badge ${m.tier.includes('冠軍') ? 'badge-champ' : m.tier === 'T0' ? 'badge-splus' : 'badge-s'}">${m.tier}</span>
+                <span class="badge ${tierCls}">${m.tier}</span>
                 ${lineBadgeHTML(blade.line)}
               </div>
               <span style="font-size:12px;color:#64748b;">${m.source}</span>
@@ -1513,6 +1539,9 @@
       showToast(state.lastFallbackNotes.length > 0
         ? `已載入主流配置並自動避開重複零件遞補次佳方案！`
         : `已載入主流配置：${formatComboName(blade, isCX(blade) ? getAssist(state.selectedAssistId) : null, getRatchet(state.selectedRatchetId), getBit(state.selectedBitId))}`);
+    } else if (action === 'filter-meta') {
+      state.metaFilter = btn.dataset.val;
+      renderMetaView();
     } else if (action === 'switch-catalog') {
       state.catalogTab = btn.dataset.cat;
       renderFullCatalog();
