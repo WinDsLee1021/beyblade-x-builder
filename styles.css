@@ -645,13 +645,282 @@ body.splash-active .app-shell {
 
 .panel-sub { margin: 4px 0 0; font-size: 13px; color: var(--text-muted); }
 
-/* Stage 2 Quick Jump Sub-bar */
-.stage2-jump-bar {
+/* Stage 1: Simplified Visual Blade Selector */
+.stage1-card { padding: 16px; }
+
+.stage1-head {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  justify-content: space-between;
   gap: 8px;
+  margin-bottom: 12px;
+}
+
+.stage1-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
   margin-bottom: 14px;
+}
+
+.type-pill-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.type-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1.5px solid var(--border);
+  background: var(--surface);
+  color: var(--text-muted);
+  font-size: 12.5px;
+  font-weight: 800;
+  transition: all 0.14s ease;
+}
+
+.type-pill:hover { border-color: var(--brand); color: var(--text); background: #ffffff; }
+.type-pill.active {
+  background: var(--brand-soft);
+  border-color: var(--brand);
+  color: var(--brand-dark);
+  box-shadow: 0 2px 6px rgba(2, 132, 199, 0.14);
+}
+
+.blade-picker-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(162px, 1fr));
+  gap: 11px;
+}
+
+.blade-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 10px 10px 12px;
+  border-radius: 16px;
+  border: 1.5px solid var(--border);
+  background: rgba(255, 255, 255, 0.9);
+  transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+}
+
+.blade-tile:hover {
+  transform: translateY(-2px);
+  border-color: var(--brand);
+  box-shadow: var(--shadow-md);
+}
+
+.blade-tile:hover .blade-tile-img img {
+  transform: scale(1.07);
+}
+
+.blade-tile.selected {
+  border-color: var(--brand);
+  background: #f0f9ff;
+  box-shadow: 0 0 0 2px rgba(2, 132, 199, 0.18);
+}
+
+.blade-tile.cx-card {
+  border-color: rgba(124, 58, 237, 0.25);
+}
+
+.blade-tile.cx-card:hover {
+  border-color: var(--cx);
+}
+
+.blade-tile.locked {
+  opacity: 0.5;
+  background: #f1f5f9;
+  border-color: #cbd5e1;
+  border-style: dashed;
+  cursor: not-allowed;
+}
+
+.blade-tile.locked:hover {
+  transform: none;
+  border-color: #cbd5e1;
+  box-shadow: none;
+}
+
+.blade-tile.locked:hover .blade-tile-img img {
+  transform: none;
+}
+
+.blade-tile-top {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  margin-bottom: 6px;
+}
+
+.blade-tile-top .badge {
+  font-size: 10.5px;
+  padding: 1px 6px;
+}
+
+.blade-tile-img {
+  width: 92px;
+  height: 92px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 2px 0 8px;
+}
+
+.blade-tile-img img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  transition: transform 0.18s ease;
+}
+
+.blade-tile-name {
+  font-size: 14px;
+  font-weight: 900;
+  color: var(--text);
+  line-height: 1.25;
+}
+
+.blade-tile-aka {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--brand-dark);
+  background: var(--brand-soft);
+  padding: 1px 6px;
+  border-radius: 999px;
+  margin-top: 3px;
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.blade-tile-meta {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text-muted);
+  margin-top: 5px;
+}
+
+/* Stage 2 Interactive Visual Assembly Part Switcher */
+.part-stepper-bar {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(132px, 1fr));
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.part-tab-btn {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 9px 11px;
+  border-radius: 13px;
+  border: 1.5px solid var(--border);
+  background: rgba(255, 255, 255, 0.9);
+  text-align: left;
+  min-width: 0;
+  transition: all 0.15s ease;
+}
+
+.part-tab-btn:hover {
+  border-color: var(--brand);
+  background: #ffffff;
+  transform: translateY(-1px);
+}
+
+.part-tab-btn.active {
+  border-color: var(--brand);
+  background: var(--brand-soft);
+  box-shadow: 0 3px 12px rgba(2, 132, 199, 0.16);
+}
+
+.part-tab-btn.cx-tab.active {
+  border-color: var(--cx);
+  background: var(--cx-soft);
+  box-shadow: 0 3px 12px rgba(124, 58, 237, 0.16);
+}
+
+.part-tab-thumb {
+  width: 38px;
+  height: 38px;
+  border-radius: 9px;
+  background: #ffffff;
+  border: 1px solid var(--border);
+  padding: 3px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  font-size: 18px;
+}
+
+.part-tab-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.part-tab-info { min-width: 0; flex: 1; }
+.part-tab-lbl { font-size: 11px; font-weight: 800; color: var(--text-light); }
+.part-tab-btn.active .part-tab-lbl { color: var(--brand-dark); }
+.part-tab-btn.cx-tab.active .part-tab-lbl { color: var(--cx); }
+.part-tab-val {
+  font-size: 13px;
+  font-weight: 900;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.stage2-subpanel {
+  animation: subpanelIn 0.22s ease;
+}
+
+@keyframes subpanelIn {
+  from { opacity: 0; transform: translateY(6px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* Clickable Part Stack Rows in Stage 3 (Click any part to jump straight to its picker!) */
+.stack-item-btn {
+  width: 100%;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.14s ease, background 0.14s ease, transform 0.12s ease;
+}
+
+.stack-item-btn:hover {
+  border-color: var(--brand);
+  background: #f0f9ff;
+  transform: translateX(2px);
+}
+
+.stack-item-btn.cx-assist-row:hover {
+  border-color: var(--cx);
+  background: #f3e8ff;
+}
+
+.stack-edit-hint {
+  margin-left: auto;
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--brand-dark);
+  background: var(--brand-soft);
+  padding: 2px 7px;
+  border-radius: 999px;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 /* Selected Blade Context Banner (Stage 2) */
@@ -1129,11 +1398,59 @@ body.splash-active .app-shell {
 }
 
 @media (max-width: 640px) {
-  .app-shell { padding: 12px 12px 136px; }
-  .lineup-dock-grid { grid-template-columns: 1fr; }
-  .wizard-stepper { grid-template-columns: 1fr; gap: 6px; }
-  .category-grid { grid-template-columns: repeat(2, 1fr); }
-  .category-grid .cat-btn:last-child { grid-column: 1 / -1; }
+  .app-shell { padding: 10px 10px 132px; }
+  .top-header { padding: 11px 12px; gap: 10px; margin-bottom: 10px; }
+  .brand-logo-box { width: 44px; height: 44px; border-radius: 11px; }
+  .brand-title { font-size: 1.05rem; }
+  .brand-sub { font-size: 11.5px; }
+
+  /* Keep 3on3 dock & 3-stage stepper compact side-by-side so Beyblades are immediately visible! */
+  .lineup-dock { padding: 8px 9px; margin-bottom: 8px; }
+  .lineup-dock-head { font-size: 11.5px; margin-bottom: 6px; }
+  .lineup-dock-grid { grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .dock-slot {
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    padding: 6px 5px;
+    gap: 4px;
+  }
+  .dock-slot > button:first-child {
+    flex-direction: column !important;
+    align-items: center !important;
+    text-align: center !important;
+    gap: 4px !important;
+    width: 100%;
+  }
+  .dock-slot-thumb { width: 32px; height: 32px; font-size: 13px; }
+  .dock-slot-role { justify-content: center; font-size: 10.5px; flex-wrap: wrap; }
+  .dock-slot-name { font-size: 11px; max-width: 100%; }
+  .dock-slot-clear {
+    position: absolute;
+    top: 3px;
+    right: 3px;
+    width: 18px;
+    height: 18px;
+    font-size: 10px;
+  }
+
+  .wizard-stepper { grid-template-columns: repeat(3, 1fr); gap: 5px; padding: 6px; margin-bottom: 10px; }
+  .step-pill { padding: 7px 6px; gap: 5px; justify-content: center; }
+  .step-num { width: 22px; height: 22px; font-size: 11.5px; }
+  .step-label { font-size: 11.5px; }
+  .step-val { display: none; }
+
+  .stage1-card { padding: 12px; }
+  .stage1-head .panel-title { font-size: 14.5px; }
+  .blade-picker-grid { grid-template-columns: repeat(2, 1fr); gap: 9px; }
+  .blade-tile { padding: 8px 8px 10px; border-radius: 14px; }
+  .blade-tile-img { width: 76px; height: 76px; margin: 0 0 6px; }
+  .blade-tile-name { font-size: 13px; }
+
+  .part-stepper-bar { grid-template-columns: repeat(2, 1fr); gap: 6px; }
+  .part-tab-btn { padding: 7px 8px; gap: 7px; }
+  .part-tab-thumb { width: 32px; height: 32px; }
+
   .showcase-grid, .dossier-grid, .tactical-duo { grid-template-columns: 1fr; }
   .showcase-hero { border-right: none; border-bottom: 1px solid var(--border); padding-right: 0; padding-bottom: 12px; }
   .sticky-confirm-inner { flex-direction: column; align-items: stretch; gap: 8px; }

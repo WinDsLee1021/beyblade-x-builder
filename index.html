@@ -15,7 +15,7 @@
   <link rel="apple-touch-icon" sizes="180x180" href="./assets/icons/apple-touch-icon.png" />
   <link rel="manifest" href="./manifest.json" />
 
-  <link rel="stylesheet" href="./styles.css?v=7" />
+  <link rel="stylesheet" href="./styles.css?v=8" />
 </head>
 <body class="splash-active">
   <!-- APP 啟動進場動畫（純白競技 X-Dash 風格，點擊任意處可即時略過） -->
@@ -94,129 +94,104 @@
         <button id="stepper-1" class="step-pill active" data-action="go-stage" data-stage="1">
           <span class="step-num">1</span>
           <div class="step-info">
-            <div class="step-label">選擇類別與戰刃</div>
+            <div class="step-label">選戰刃</div>
             <div id="step1-summary" class="step-val">請選擇戰刃</div>
           </div>
         </button>
         <button id="stepper-2" class="step-pill" data-action="go-stage" data-stage="2">
           <span class="step-num">2</span>
           <div class="step-info">
-            <div class="step-label">挑選固鎖與軸心</div>
-            <div id="step2-summary" class="step-val">3-60 × R 突襲軸</div>
+            <div class="step-label">配配件</div>
+            <div id="step2-summary" class="step-val">固鎖 × 軸心</div>
           </div>
         </button>
         <button id="stepper-3" class="step-pill" data-action="go-stage" data-stage="3">
           <span class="step-num">3</span>
           <div class="step-info">
-            <div class="step-label">配置介紹＆戰鬥順序</div>
+            <div class="step-label">介紹＆順序</div>
             <div id="step3-summary" class="step-val">3on3 上場陣容</div>
           </div>
         </button>
       </div>
 
-      <!-- =============== STAGE 1: SELECT BLADE =============== -->
+      <!-- =============== STAGE 1: SIMPLE VISUAL BLADE SELECTOR =============== -->
       <section id="stage-1">
-        <div class="panel-card">
-          <div class="panel-head">
-            <div>
-              <h2 class="panel-title">
-                <span class="step-tag">STEP 1</span>
-                為「<span id="stage1-target-slot-label" style="color:var(--brand-dark);">🥇 1st 先鋒</span>」挑選戰刃（Blade）
-              </h2>
-              <p class="panel-sub">自由點選上方 1st／2nd／3rd 出戰槽位切換要配置的順位，點選任一未上場戰刃即自動跳轉固鎖與軸心介面。</p>
-            </div>
+        <div class="panel-card stage1-card">
+          <div class="stage1-head">
+            <h2 class="panel-title">
+              <span class="step-tag">STEP 1</span>
+              為「<span id="stage1-target-slot-label" style="color:var(--brand-dark);">🥇 1st 先鋒</span>」選陀螺
+            </h2>
+            <span id="stage1-count-pill" class="mini-pill">共 61 款</span>
           </div>
 
-          <div id="category-buttons" class="category-grid"></div>
-
-          <div class="filter-toolbar">
+          <div class="stage1-controls">
             <div class="search-input-wrap">
               <span class="search-icon">🔍</span>
-              <input id="blade-search" class="search-input" type="search" placeholder="搜尋陀螺名／俗稱／型號（例：神杖、紅鳳凰、CX、天馬、初代青龍、雷霆魔龍）" />
+              <input id="blade-search" class="search-input" type="search" placeholder="搜尋名稱／俗稱（如：神杖、紅鳳凰、鯊魚、天馬、CX）" />
             </div>
+            <div id="category-buttons" class="type-pill-row"></div>
             <div id="line-filter-pills" class="line-pills"></div>
           </div>
 
-          <div id="type-strategy-banner" class="strategy-banner"></div>
-          <div id="blade-grid" class="parts-grid"></div>
+          <div id="blade-grid" class="blade-picker-grid"></div>
         </div>
       </section>
 
-      <!-- =============== STAGE 2: SELECT (ASSIST) + RATCHET + BIT =============== -->
+      <!-- =============== STAGE 2: STEP-BY-STEP AUTO-JUMP ACCESSORY PICKER =============== -->
       <section id="stage-2" class="hidden">
-        <!-- Active Blade Summary Header -->
+        <!-- Compact Active Blade Header -->
         <div class="selected-blade-banner">
           <div class="selected-blade-left">
             <div id="stage2-blade-thumb" class="selected-blade-thumb"></div>
-            <div>
+            <div style="min-width:0;">
               <div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;">
                 <span id="stage2-blade-code" class="part-code"></span>
                 <span id="stage2-blade-line-host"></span>
                 <span id="stage2-blade-type-badge" class="mini-pill"></span>
               </div>
-              <div id="stage2-blade-name" style="font-size:18px;font-weight:900;margin-top:2px;"></div>
-              <div id="stage2-blade-sub" style="font-size:12.5px;color:var(--text-muted);"></div>
+              <div id="stage2-blade-name" style="font-size:17px;font-weight:900;margin-top:2px;"></div>
+              <div id="stage2-blade-sub" style="font-size:12px;color:var(--text-muted);"></div>
             </div>
           </div>
           <div class="selected-blade-actions">
-            <button class="btn-outline" data-action="go-stage" data-stage="1">← 重選戰刃</button>
             <button class="btn-soft" data-action="apply-best">✨ 一鍵最佳推薦</button>
-            <button class="btn-outline" data-action="apply-stock">📦 套用原裝</button>
-            <button class="btn-primary" data-action="go-stage" data-stage="3">下一步：配置介紹與戰鬥順序 ➔</button>
+            <button class="btn-outline" data-action="apply-stock">📦 原裝</button>
+            <button class="btn-primary" data-action="go-stage" data-stage="3">直接看介紹 ➔</button>
           </div>
         </div>
 
-        <!-- Quick Jump Inside Stage 2 -->
-        <div class="stage2-jump-bar">
-          <span style="font-size:12px;font-weight:800;color:var(--text-light);">快速跳至：</span>
-          <button class="line-pill" data-action="scroll-to" data-target="archetypes-panel">🎯 本戰刃主流流派</button>
-          <button id="jump-assist-btn" class="line-pill cx-pill hidden" data-action="scroll-to" data-target="cx-assist-section">✦ CX 輔助刃</button>
-          <button class="line-pill" data-action="scroll-to" data-target="ratchet-panel">⚙ 固鎖 Ratchet</button>
-          <button class="line-pill" data-action="scroll-to" data-target="bit-panel">🔩 軸心 Bit</button>
-        </div>
+        <!-- Interactive Visual Assembly Part Switcher (點擊任一配件立即跳至該介面，選完自動跳下一步！) -->
+        <div id="stage2-part-tabs" class="part-stepper-bar"></div>
 
         <!-- 3on3 Non-Duplicate Lock Status & Toggle -->
         <div id="stage2-lock-banner" class="lock-banner"></div>
         <div id="stage2-fallback-notice" class="fallback-notice hidden"></div>
 
-        <!-- Mainstream Build Archetypes for Selected Blade -->
-        <div id="archetypes-panel" class="panel-card">
+        <!-- Sub-view: CX Exclusive Assist Blade Panel -->
+        <div id="cx-assist-section" class="panel-card cx-panel stage2-subpanel hidden">
           <div class="panel-head">
             <div>
               <h2 class="panel-title">
-                <span class="step-tag">主流流派</span>
-                🎯 「<span id="archetypes-blade-name" style="color:var(--brand-dark);"></span>」熱門主流配置方式
+                <span class="step-tag cx">CX 輔助刃</span>
+                選擇輔助刃（點選後自動跳至固鎖 ➔）
               </h2>
-              <p class="panel-sub">點擊任一主流流派一鍵套用；若流派中含其他順位已上場零件，系統將自動以第 2 合適零件遞補上場！</p>
-            </div>
-          </div>
-          <div id="archetypes-grid" class="archetypes-grid"></div>
-        </div>
-
-        <!-- CX Exclusive: Assist Blade Panel -->
-        <div id="cx-assist-section" class="panel-card cx-panel hidden">
-          <div class="panel-head">
-            <div>
-              <h2 class="panel-title">
-                <span class="step-tag cx">CX 專屬</span>
-                選擇輔助刃（Assist Blade）
-              </h2>
-              <p class="panel-sub">CX 客製系列可自由更換外圈輔助刃，決定總重量與攻防特性（已依契合度由高到低排序）。</p>
+              <p class="panel-sub">CX 客製專屬外圈，已依契合度由高到低排序；點選後立即跳轉固鎖介面。</p>
             </div>
           </div>
           <div id="assist-grid" class="parts-grid"></div>
           <div id="assist-expand-row" class="expand-row"></div>
         </div>
 
-        <!-- Ratchet Section -->
-        <div id="ratchet-panel" class="panel-card">
+        <!-- Sub-view: Ratchet Section -->
+        <div id="ratchet-panel" class="panel-card stage2-subpanel">
           <div class="panel-head">
             <div>
               <h2 class="panel-title">
-                <span class="step-tag">固鎖</span>
-                依「<span id="rec-blade-name-r" style="color:var(--brand-dark);"></span>」推薦固鎖（Ratchet）
+                <span class="step-tag">選固鎖</span>
+                為「<span id="rec-blade-name-r" style="color:var(--brand-dark);"></span>」選固鎖（點選後自動跳至軸心 ➔）
               </h2>
-              <p class="panel-sub">按實戰契合度排序（前數字＝凸刃數，後數字＝高度 0.1mm），預設顯示前 6 名精選推薦。</p>
+              <p class="panel-sub">依實戰契合度排序（數字＝凸刃數-高度），點選任一固鎖自動跳轉軸心介面！</p>
             </div>
             <div id="ratchet-height-filters" class="line-pills"></div>
           </div>
@@ -224,20 +199,34 @@
           <div id="ratchet-expand-row" class="expand-row"></div>
         </div>
 
-        <!-- Bit Section -->
-        <div id="bit-panel" class="panel-card">
+        <!-- Sub-view: Bit Section -->
+        <div id="bit-panel" class="panel-card stage2-subpanel hidden">
           <div class="panel-head">
             <div>
               <h2 class="panel-title">
-                <span class="step-tag">軸心</span>
-                依「<span id="rec-combo-name-b" style="color:var(--brand-dark);"></span>」推薦軸心（Bit）
+                <span class="step-tag">選軸心</span>
+                為「<span id="rec-combo-name-b" style="color:var(--brand-dark);"></span>」選軸心（點選後自動跳至配置介紹 ➔）
               </h2>
-              <p class="panel-sub">依目前配置排序推薦，標註粗軸防爆與齒輪數。選好後點下方按鈕前往配置介紹與戰鬥順序！</p>
+              <p class="panel-sub">已結合剛剛選的固鎖重新評分推薦，點選任一軸心即完成配裝並跳轉介紹與戰鬥順序！</p>
             </div>
             <div id="bit-type-filters" class="line-pills"></div>
           </div>
           <div id="bit-grid" class="parts-grid"></div>
           <div id="bit-expand-row" class="expand-row"></div>
+        </div>
+
+        <!-- Sub-view: Mainstream Build Archetypes for Selected Blade -->
+        <div id="archetypes-panel" class="panel-card stage2-subpanel hidden">
+          <div class="panel-head">
+            <div>
+              <h2 class="panel-title">
+                <span class="step-tag">熱門配法</span>
+                🎯 「<span id="archetypes-blade-name" style="color:var(--brand-dark);"></span>」去重主流配置（點選直接跳介紹 ➔）
+              </h2>
+              <p class="panel-sub">整合歷屆冠軍與路人賽最常用配置（已去重）；點選即套用並跳轉配置介紹，衝突零件自動遞補！</p>
+            </div>
+          </div>
+          <div id="archetypes-grid" class="archetypes-grid"></div>
         </div>
 
         <!-- Sticky Bottom Confirm Bar -->
@@ -251,8 +240,8 @@
               </div>
             </div>
             <div class="confirm-actions" style="display:flex;align-items:center;gap:8px;">
-              <button class="btn-outline" data-action="go-stage" data-stage="1">← 換戰刃</button>
-              <button id="stage2-confirm-btn" class="btn-primary" data-action="go-stage" data-stage="3">查看介紹與排入戰鬥順序 ➔</button>
+              <button id="stage2-prev-btn" class="btn-outline" data-action="stage2-prev">← 上一步</button>
+              <button id="stage2-confirm-btn" class="btn-primary" data-action="go-stage" data-stage="3">確認看介紹＆排順序 ➔</button>
             </div>
           </div>
         </div>
@@ -449,7 +438,7 @@
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script src="./data.js?v=7"></script>
-  <script src="./app.js?v=7"></script>
+  <script src="./data.js?v=8"></script>
+  <script src="./app.js?v=8"></script>
 </body>
 </html>
